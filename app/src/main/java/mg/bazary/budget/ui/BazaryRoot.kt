@@ -42,10 +42,10 @@ private data class TabItem(
 
 private val tabs = listOf(
     TabItem("home", "Accueil", Icons.Filled.Home),
-    TabItem("transactions", "Transactions", Icons.Filled.ReceiptLong),
     TabItem("budgets", "Budgets", Icons.Filled.AccountBalanceWallet),
+    TabItem("transactions", "Transactions", Icons.Filled.ReceiptLong),
     TabItem("reports", "Rapports", Icons.Filled.PieChart),
-    TabItem("foyer", "Foyer", Icons.Filled.Forum),
+    TabItem("foyer", "Chat", Icons.Filled.Forum),
 )
 
 private val mainRoutes = tabs.map { it.route }.toSet()

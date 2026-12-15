@@ -282,7 +282,7 @@ fun FoyerScreen(onOpenSettings: () -> Unit) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         PageHeader(
-            title = "Foyer",
+            title = "Chat",
             subtitle = "Discussion de la famille et assistant du budget",
         )
         TabRow(selectedTabIndex = tab) {
