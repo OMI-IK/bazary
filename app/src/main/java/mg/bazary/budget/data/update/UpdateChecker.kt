@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,11 +51,15 @@ class UpdateChecker(private val context: Context) {
                 .header("Accept", "application/vnd.github+json")
                 .build()
             http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "GitHub a répondu ${response.code}")
+                    return@withContext null
+                }
                 val json = JSONObject(response.body?.string().orEmpty())
                 prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
                 val tag = json.optString("tag_name").removePrefix("v")
                 val code = versionCodeOf(tag)
+                Log.i(TAG, "dernière version GitHub : $tag ($code), installée : ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 if (code <= BuildConfig.VERSION_CODE) return@withContext null
                 val assets = json.optJSONArray("assets") ?: return@withContext null
                 for (i in 0 until assets.length()) {
@@ -70,6 +75,7 @@ class UpdateChecker(private val context: Context) {
                 null
             }
         } catch (e: Exception) {
+            Log.w(TAG, "vérification impossible : ${e.message}")
             null
         }
     }
@@ -152,6 +158,7 @@ class UpdateChecker(private val context: Context) {
         private const val KEY_LAST_CHECK = "last_check"
         private const val KEY_PROMPTED_VERSION = "prompted_version"
         private const val KEY_PROMPTED_AT = "prompted_at"
+        private const val TAG = "UpdateChecker"
 
         /** « 0.3.5 » → 305 (même schéma que la CI : major×10000 + minor×100 + patch). */
         fun versionCodeOf(versionName: String): Int {

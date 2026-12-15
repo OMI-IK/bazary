@@ -33,40 +33,30 @@
 <p>Les données du foyer sont <strong>partagées entre les téléphones</strong> de la famille&nbsp;: quand quelqu'un ajoute une dépense, elle apparaît chez les autres. Chacun se connecte avec <strong>son propre compte Google</strong>.</p>
 
 <h2>2. Installer l'application sur un nouveau téléphone</h2>
-<p>Il faut d'abord installer <strong>Obtainium</strong> (l'outil qui installe et met à jour Bazary sans passer par le Play Store), puis Bazary.</p>
 <ol>
-  <li>Ouvrir <code>https://obtainium.imranr.dev</code> dans le navigateur du téléphone et télécharger Obtainium.</li>
-  <li>Ouvrir le fichier téléchargé et l'installer. Si Android le demande&nbsp;: autoriser «&nbsp;Installer des applications inconnues&nbsp;» pour le navigateur ou pour Fichiers.</li>
-  <li>Ouvrir <strong>Obtainium</strong> → bouton <strong>+</strong> (Ajouter) → coller&nbsp;:<br><code>https://github.com/OMI-IK/bazary</code> → <strong>Ajouter</strong>.</li>
-  <li>Appuyer sur l'entrée <strong>Bazary</strong> → <strong>Installer</strong>.</li>
-  <li>Autoriser, si demandé&nbsp;:
-    <ul>
-      <li>les notifications&nbsp;;</li>
-      <li>l'installation d'applications inconnues <strong>pour Obtainium</strong>&nbsp;;</li>
-      <li>désactiver l'<strong>optimisation de batterie</strong> pour Obtainium (pour qu'il vérifie les mises à jour en arrière-plan).</li>
-    </ul>
-  </li>
+  <li>Recevoir le fichier <code>Bazary-x.y.z.apk</code> (par WhatsApp, en pièce jointe) ou le télécharger depuis la page des versions.</li>
+  <li>Ouvrir le fichier et l'installer. Android demande d'autoriser «&nbsp;Installer des applications inconnues&nbsp;» pour WhatsApp ou Fichiers&nbsp;: accepter une fois.</li>
   <li>Ouvrir <strong>Bazary</strong> → <strong>Se connecter avec Google</strong> et choisir son compte. Les données du foyer reviennent automatiquement.</li>
 </ol>
 
 <div class="box">
-  <strong>Astuce&nbsp;:</strong> une fois Obtainium installé, on peut aussi partager l'APK d'Obtainium à la famille (fichier <code>app-release.apk</code> téléchargé sur le site officiel).
+  <strong>Mises à jour&nbsp;:</strong> c'est Bazary lui-même qui prévient quand une nouvelle version existe. Au premier redémarrage après une mise à jour disponible, une boîte «&nbsp;Mise à jour disponible&nbsp;» s'affiche&nbsp;: appuyer sur <strong>Mettre à jour</strong>. La première fois, Android demande d'autoriser Bazary à installer des applications&nbsp;: activer l'interrupteur, revenir, puis appuyer sur <strong>Installer</strong>.
 </div>
 
 <div class="pagebreak"></div>
 
 <h2>3. Les mises à jour</h2>
-<p>Quand une nouvelle version de Bazary est publiée, <strong>Obtainium la détecte tout seul</strong> (vérification toutes les 6&nbsp;h) et affiche une notification.</p>
+<p>Quand une nouvelle version de Bazary est publiée, l'application le détecte toute seule au lancement et propose de l'installer.</p>
 <table>
   <tr><th>Étape</th><th>Qui le fait ?</th></tr>
   <tr><td>Compiler et publier la nouvelle version</td><td>Celui qui développe (envoi d'un tag sur GitHub)</td></tr>
-  <tr><td>Détecter la nouvelle version</td><td>Obtainium, automatiquement</td></tr>
-  <tr><td>Appuyer sur «&nbsp;Mettre à jour&nbsp;»</td><td>Toi, en un appui (Android l'exige)</td></tr>
+  <tr><td>Détecter la nouvelle version</td><td>Bazary, automatiquement</td></tr>
+  <tr><td>Appuyer sur «&nbsp;Mettre à jour&nbsp;» puis «&nbsp;Installer&nbsp;»</td><td>Toi, en un ou deux appuis</td></tr>
 </table>
-<p>Il n'y a <strong>rien à envoyer par WhatsApp</strong> et personne à déranger&nbsp;: chacun reçoit la notification sur son téléphone.</p>
+<p>Il n'y a <strong>rien à envoyer par WhatsApp</strong> à chaque version et personne à déranger&nbsp;: chacun reçoit la proposition de mise à jour sur son téléphone.</p>
 
 <div class="warn">
-  <strong>Un appui est demandé à chaque mise à jour.</strong> Android n'autorise pas une application ordinaire à installer une autre applique sans confirmation. Ce n'est qu'à la première installation qu'il y a quelques autorisations en plus.
+  <strong>Un appui est demandé à chaque mise à jour.</strong> Android n'autorise pas une application ordinaire à installer une autre application sans confirmation. La toute première fois, il y a en plus l'autorisation d'installation à activer.
 </div>
 
 <h2>4. Se connecter</h2>
@@ -83,19 +73,17 @@
 <h3>J'ai changé de téléphone, je récupère mes données ?</h3>
 <p>Oui&nbsp;: installer l'application, se connecter avec le même compte Google, et le foyer revient. Ce qui n'a jamais été synchronisé (mode hors ligne) n'est pas récupéré&nbsp;: faire un export CSV avant (⚙️ Réglages → Exporter en CSV).</p>
 
-<h3>Obtainium ne propose pas de mise à jour</h3>
-<p>Ouvrir Obtainium et appuyer sur Bazary → «&nbsp;Vérifier et mettre à jour&nbsp;». Vérifier aussi que l'optimisation de batterie est désactivée pour Obtainium.</p>
+<h3>La mise à jour ne s'affiche pas</h3>
+<p>La vérification se fait au lancement, au plus une fois par 12&nbsp;h&nbsp;: rouvrir Bazary un peu plus tard. Vérifier aussi que le téléphone a Internet. En cas de blocage, installer la dernière APK à la main depuis la page des versions.</p>
 
 <h3>L'installation de la mise à jour échoue</h3>
 <p>Cela arrive si une version plus récente a été installée entre-temps, ou si le téléphone n'a pas assez d'espace. Contacter la personne qui publie les versions.</p>
 
 <h2>6. Résumé en une page</h2>
 <ol>
-  <li>Installer Obtainium.</li>
-  <li>Dans Obtainium, ajouter <code>https://github.com/OMI-IK/bazary</code>.</li>
-  <li>Installer Bazary depuis Obtainium.</li>
+  <li>Recevoir et installer l'APK Bazary (une fois).</li>
   <li>Se connecter avec Google.</li>
-  <li>Ensuite&nbsp;: accepter la mise à jour quand la notification arrive.</li>
+  <li>Ensuite&nbsp;: accepter la mise à jour quand Bazary la propose.</li>
 </ol>
 
 <footer>Bazary • suivi du budget familial • Dépôt&nbsp;: github.com/OMI-IK/bazary • Généré le 15 décembre 2026</footer>
