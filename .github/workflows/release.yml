@@ -73,6 +73,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "Bazary-$VERSION_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "Bazary-$VERSION_NAME.apk" \
+          cp "Bazary-$VERSION_NAME.apk" "Bazary-latest.apk"
+          gh release create "$GITHUB_REF_NAME" \
+            "Bazary-$VERSION_NAME.apk" \
+            "Bazary-latest.apk" \
             --title "Bazary $VERSION_NAME" \
             --generate-notes

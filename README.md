@@ -40,6 +40,16 @@ Alternative avec ADB (débogage USB activé) :
 adb install -r Bazary-debug.apk
 ```
 
+Lien stable pour la famille (toujours la dernière version) :
+
+```
+https://github.com/OMI-IK/bazary/releases/latest/download/Bazary-latest.apk
+```
+
+Chaque release contient l'APK versionnée (`Bazary-0.3.5.apk`) et une copie
+`Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
+`docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
+
 Pour les versions suivantes, voir « Mise à jour de l'application (Obtainium) ».
 
 ## Mise à jour de l'application (Obtainium)
