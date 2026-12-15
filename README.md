@@ -13,8 +13,9 @@ Montants en **ariary (Ar)**, interface en français.
 - Reprise automatique des budgets du mois précédent
 - Dépenses récurrentes (loyer, abonnements, factures) générées automatiquement
 - Rapports : camembert par catégorie et évolution sur 6 mois
-- **Foyer** : discussion entre les membres, avec un résumé automatique par l'IA
-  (décisions, montants évoqués, tâches) affiché dans un **casier latéral**
+- **Chat** (onglet ex-Foyer) : discussion entre les membres, avec un résumé
+  automatique par l'IA (décisions, montants évoqués, tâches) affiché dans un
+  **casier latéral**
 - Assistant IA (Groq) : questions sur les données, propositions de transaction à valider
 - Export CSV partageable vers Excel / Drive / mail
 - Devise réglable (MGA, EUR, USD), thème clair/sombre
@@ -28,7 +29,8 @@ Montants en **ariary (Ar)**, interface en français.
 
 ## Installation sur le téléphone
 
-1. Transfère `Bazary-debug.apk` sur le téléphone (câble USB, Drive, WhatsApp…).
+1. Transfère l'APK (`Bazary-latest.apk` ou la version reçue par WhatsApp) sur
+   le téléphone (câble USB, Drive, WhatsApp…).
 2. Ouvre le fichier depuis le téléphone.
 3. Autorise « Installer des applications inconnues » pour l'application utilisée
    (Fichiers, Chrome, etc.).
@@ -37,7 +39,7 @@ Montants en **ariary (Ar)**, interface en français.
 Alternative avec ADB (débogage USB activé) :
 
 ```
-adb install -r Bazary-debug.apk
+adb install -r Bazary-latest.apk
 ```
 
 Lien stable pour la famille (toujours la dernière version) :
@@ -50,13 +52,15 @@ Chaque release contient l'APK versionnée (`Bazary-0.3.5.apk`) et une copie
 `Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
 `docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
 
-Pour les versions suivantes, voir « Mise à jour de l'application (Obtainium) ».
+Pour les versions suivantes, voir « Mise à jour intégrée à Bazary » (la voie
+par défaut) ou « Mise à jour de l'application (Obtainium) » si tu préfères.
 
-## Mise à jour de l'application (Obtainium)
+## Mise à jour de l'application (Obtainium, facultatif)
 
-Les mises à jour hors Play Store passent par **Obtainium**
-(<https://obtainium.imranr.dev>), qui suit un lien stable vers l'APK et propose
-les nouvelles versions.
+**Obtainium** (<https://obtainium.imranr.dev>) reste possible en complément :
+il suit les Releases du dépôt et propose les nouvelles versions. Depuis la
+0.3.4, Bazary sait aussi se mettre à jour tout seul (section
+« Mise à jour intégrée à Bazary »), donc Obtainium n'est plus nécessaire.
 
 Rôles de chaque service :
 
@@ -84,17 +88,17 @@ Préparation (déjà faite le 15/12/2026) :
 1. Code poussé sur <https://github.com/OMI-IK/bazary> (public).
 2. Workflow `.github/workflows/release.yml` : à chaque tag `v*` poussé,
    GitHub Actions compile l'APK release et crée la release GitHub avec
-   `Bazary-<version>.apk` en pièce jointe.
+   `Bazary-<version>.apk` et `Bazary-latest.apk` en pièces jointes.
    - version déduite du tag : `v0.3.2` → `versionName 0.3.2`,
      `versionCode 302` (major×10000 + minor×100 + patch) ;
    - secrets du dépôt utilisés : `RELEASE_KEYSTORE_BASE64`,
      `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`
      (clé debug actuelle, pour rester compatible avec les téléphones déjà
      installés) et `GROQ_API_KEY`.
-3. Sur chaque téléphone : Obtainium installé, app ajoutée avec l'URL
-   `https://github.com/OMI-IK/bazary`, vérification en arrière-plan toutes les
-   6 h, installation des mises à jour autorisée et Obtainium exempté de
-   l'optimisation de batterie.
+3. Sur chaque téléphone (facultatif si tu utilises la mise à jour intégrée) :
+   Obtainium installé, app ajoutée avec l'URL `https://github.com/OMI-IK/bazary`,
+   vérification en arrière-plan toutes les 6 h, installation des mises à jour
+   autorisée et Obtainium exempté de l'optimisation de batterie.
 
 Publier une nouvelle version :
 
@@ -106,7 +110,8 @@ git push origin main --tags
 ```
 
 Quelques minutes plus tard la release apparaît ; chaque téléphone la reçoit
-automatiquement à sa prochaine vérification (au plus 6 h, ou en ouvrant
+soit au lancement de Bazary (vérification intégrée, au plus une fois par 12 h),
+soit à la prochaine vérification d'Obtainium (au plus 6 h, ou en ouvrant
 Obtainium → « Vérifier et mettre à jour »).
 
 À savoir :
@@ -199,7 +204,7 @@ Elle peut être remplacée dans ⚙️ Réglages → Assistant IA → déplier
 
 Modèle par défaut : `openai/gpt-oss-120b` (compatible outils).
 
-Dans l'onglet **Foyer** :
+Dans l'onglet **Chat** :
 
 - onglet *Discussion* : chaque membre choisit son nom au premier message et
   écrit dans le fil commun. La puce **Résumé IA** (avec le nombre de nouveaux
@@ -390,12 +395,14 @@ app/src/main/java/mg/bazary/budget/
   transparent via `tools/make_logo_asset.ps1`.
 - [x] **Logo Google officiel** : bouton « Continuer avec Google » conforme aux
   règles de marque (`ui/auth/GoogleSignInButton.kt`, « G » multicolore dans
-  `res/drawable/ic_google_g.xml`), repris aussi dans « Qui écrit ? » du Foyer.
-- [x] **Résumé de l'IA** : il a sa propre section dans le Foyer. La puce
+  `res/drawable/ic_google_g.xml`), repris aussi dans « Qui écrit ? » du Chat.
+- [x] **Résumé de l'IA** : il a sa propre section dans le Chat. La puce
   « Résumé IA » (avec compteur de nouveaux messages) ouvre un casier latéral
   avec le résumé, son état et le bouton « Résumer maintenant ».
-- [x] **Mise à jour hors Play Store** : option **Obtainium** retenue, procédure
-  décrite ci-dessus. La signature release est câblée
+- [x] **Mise à jour hors Play Store** : mise à jour **intégrée à Bazary**
+  (vérification GitHub, téléchargement, installeur) depuis la 0.3.4, testée de
+  bout en bout sur le téléphone (0.3.4 → 0.3.5). Obtainium reste une
+  alternative facultative. La signature release est câblée
   (`tools\make_keystore.ps1`, `build-release.bat`) : restent à lancer le script
   et à déclarer l'empreinte release dans Firebase.
 
