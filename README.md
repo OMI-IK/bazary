@@ -48,30 +48,47 @@ Les mises à jour hors Play Store passent par **Obtainium**
 (<https://obtainium.imranr.dev>), qui suit un lien stable vers l'APK et propose
 les nouvelles versions.
 
-Préparation (une seule fois) :
+Préparation (déjà faite le 15/12/2026) :
 
-1. Publier l'APK à un emplacement stable. Le plus simple : un dépôt GitHub
-   (public ou privé) avec une **release** par version et l'APK en pièce jointe
-   (`Bazary-debug.apk` aujourd'hui, `Bazary-release.apk` une fois la clé release
-   créée). L'URL reste alors de la forme
-   `https://github.com/<compte>/<depot>/releases/latest`.
-2. À chaque version : incrémenter `versionCode` (et `versionName`) dans
-   `app/build.gradle.kts`, compiler, puis publier l'APK dans une nouvelle
-   release.
+1. Code poussé sur <https://github.com/OMI-IK/bazary> (public).
+2. Workflow `.github/workflows/release.yml` : à chaque tag `v*` poussé,
+   GitHub Actions compile l'APK release et crée la release GitHub avec
+   `Bazary-<version>.apk` en pièce jointe.
+   - version déduite du tag : `v0.3.2` → `versionName 0.3.2`,
+     `versionCode 302` (major×10000 + minor×100 + patch) ;
+   - secrets du dépôt utilisés : `RELEASE_KEYSTORE_BASE64`,
+     `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`
+     (clé debug actuelle, pour rester compatible avec les téléphones déjà
+     installés) et `GROQ_API_KEY`.
+3. Sur chaque téléphone : Obtainium installé, app ajoutée avec l'URL
+   `https://github.com/OMI-IK/bazary`, vérification en arrière-plan toutes les
+   6 h, installation des mises à jour autorisée et Obtainium exempté de
+   l'optimisation de batterie.
 
-Sur le téléphone :
+Publier une nouvelle version :
 
-1. Installer Obtainium (APK depuis son site officiel).
-2. « Add App » → coller l'URL du dépôt GitHub (ou l'URL directe de l'APK).
-3. Obtainium signale les releases plus récentes ; Android demande toujours une
-   confirmation d'installation.
+```
+git add -A
+git commit -m "Bazary 0.3.3"
+git tag v0.3.3
+git push origin main --tags
+```
+
+Quelques minutes plus tard la release apparaît ; chaque téléphone la reçoit
+automatiquement à sa prochaine vérification (au plus 6 h, ou en ouvrant
+Obtainium → « Vérifier et mettre à jour »).
 
 À savoir :
 
-- le `versionCode` doit augmenter, sinon Android refuse la mise à jour ;
+- le `versionCode` doit augmenter, sinon Android refuse la mise à jour. Le
+  tag s'en charge ; ne pas réinstaller une APK locale plus ancienne ;
 - l'APK doit être signée avec **la même clé** que la version installée
-  (aujourd'hui la clé de debug, stable sur cette machine). Pour une diffusion
-  durable, créer la clé release (section suivante) avant de distribuer.
+  (aujourd'hui la clé de debug de cette machine, fournie à la CI via les
+  secrets). Pour une diffusion durable, créer la clé release (section
+  suivante) : il faudra alors une réinstallation unique sur chaque téléphone ;
+- Android demande toujours une confirmation avant d'installer (sauf
+  téléphone rooté) : Obtainium affiche la notification, l'utilisateur tape
+  « Installer ».
 
 ## Clé de signature release
 
