@@ -1,0 +1,345 @@
+# Bazary
+
+Application Android de suivi du budget familial, pensée pour Madagascar.
+Montants en **ariary (Ar)**, interface en français.
+
+## Fonctionnalités (v0.3)
+
+- Splash vidéo au démarrage (muet, tap pour passer)
+- Icône et thème reprenant l'identité du splash : or, vert, crème
+- Saisie des dépenses et revenus, avec catégories et notes
+- Tableau de bord : solde du mois, revenus, dépenses
+- Budgets mensuels par catégorie avec barres de progression et alerte de dépassement
+- Reprise automatique des budgets du mois précédent
+- Dépenses récurrentes (loyer, abonnements, factures) générées automatiquement
+- Rapports : camembert par catégorie et évolution sur 6 mois
+- **Foyer** : discussion entre les membres, avec un résumé automatique par l'IA
+  (décisions, montants évoqués, tâches) affiché dans un **casier latéral**
+- Assistant IA (Groq) : questions sur les données, propositions de transaction à valider
+- Export CSV partageable vers Excel / Drive / mail
+- Devise réglable (MGA, EUR, USD), thème clair/sombre
+- **Connexion Google obligatoire** au lancement (vrai logo + bouton Google
+  officiel) ; une fois connecté, l'app reste utilisable hors ligne
+- ⚙️ Réglages → Connexion Google : compte, bouton « Se connecter avec Google »
+  si déconnecté, « Se déconnecter », et section **Diagnostic** repliable
+  (empreinte SHA-1 de l'APK, état de Google Play Services, rapport à copier)
+- ⚙️ Réglages → Assistant IA : interrupteur visible, configuration de la clé
+  Groq et du modèle repliée sous « Configurer la clé de l'assistant »
+
+## Installation sur le téléphone
+
+1. Transfère `Bazary-debug.apk` sur le téléphone (câble USB, Drive, WhatsApp…).
+2. Ouvre le fichier depuis le téléphone.
+3. Autorise « Installer des applications inconnues » pour l'application utilisée
+   (Fichiers, Chrome, etc.).
+4. Lance **Bazary**.
+
+Alternative avec ADB (débogage USB activé) :
+
+```
+adb install -r Bazary-debug.apk
+```
+
+Pour les versions suivantes, voir « Mise à jour de l'application (Obtainium) ».
+
+## Mise à jour de l'application (Obtainium)
+
+Les mises à jour hors Play Store passent par **Obtainium**
+(<https://obtainium.imranr.dev>), qui suit un lien stable vers l'APK et propose
+les nouvelles versions.
+
+Préparation (une seule fois) :
+
+1. Publier l'APK à un emplacement stable. Le plus simple : un dépôt GitHub
+   (public ou privé) avec une **release** par version et l'APK en pièce jointe
+   (`Bazary-debug.apk` aujourd'hui, `Bazary-release.apk` une fois la clé release
+   créée). L'URL reste alors de la forme
+   `https://github.com/<compte>/<depot>/releases/latest`.
+2. À chaque version : incrémenter `versionCode` (et `versionName`) dans
+   `app/build.gradle.kts`, compiler, puis publier l'APK dans une nouvelle
+   release.
+
+Sur le téléphone :
+
+1. Installer Obtainium (APK depuis son site officiel).
+2. « Add App » → coller l'URL du dépôt GitHub (ou l'URL directe de l'APK).
+3. Obtainium signale les releases plus récentes ; Android demande toujours une
+   confirmation d'installation.
+
+À savoir :
+
+- le `versionCode` doit augmenter, sinon Android refuse la mise à jour ;
+- l'APK doit être signée avec **la même clé** que la version installée
+  (aujourd'hui la clé de debug, stable sur cette machine). Pour une diffusion
+  durable, créer la clé release (section suivante) avant de distribuer.
+
+## Clé de signature release
+
+Aujourd'hui l'APK est signée avec la clé **debug**. Elle suffit pour tester,
+mais une clé release dédiée est nécessaire pour des mises à jour durables.
+
+### 1. Créer la clé (une seule fois)
+
+```
+powershell -ExecutionPolicy Bypass -File tools\make_keystore.ps1
+```
+
+Le script utilise le `keytool` d'Android Studio et :
+
+- crée `bazary-release.jks` à la racine ;
+- demande les mots de passe (masqués) et le nom du certificat ;
+- écrit `keystore.properties` (ignoré par git, lu par la build) ;
+- affiche les empreintes SHA-1 / SHA-256 à déclarer dans Firebase.
+
+⚠️ Sauvegarder `bazary-release.jks` **et** `keystore.properties` hors du PC
+(coffre, Drive privé…). Sans eux, les installations existantes ne peuvent plus
+être mises à jour.
+
+### 2. Compiler en release
+
+```
+build-release.bat
+```
+
+ou `gradlew.bat :app:assembleRelease`. Le résultat est copié dans
+`Bazary-release.apk`. Si `keystore.properties` est absent, la build retombe sur
+la clé debug (pratique pour tester, à éviter pour diffuser).
+
+### 3. Déclarer l'empreinte release dans Firebase
+
+1. Récupérer le SHA-1 : sortie de `make_keystore.ps1`, ou
+   `keytool -list -v -keystore bazary-release.jks -alias bazary`.
+2. Console Firebase → Paramètres du projet → `mg.bazary.budget` → **Ajouter une
+   empreinte SHA-1** (garder aussi l'empreinte debug pour les builds de test).
+3. Retélécharger `app/google-services.json`, recompiler.
+4. Vérifier dans Google Cloud → Identifiants qu'un client OAuth **Android** avec
+   cette empreinte existe (voir la section suivante).
+
+Sans cette déclaration, la connexion Google fonctionne en debug mais échoue en
+release (erreur `[28444]` ou `DEVELOPER_ERROR`).
+
+### 4. Passer les téléphones en release
+
+La clé release étant différente de la clé debug, Android refuse l'installation
+par-dessus : désinstaller Bazary, puis installer l'APK release. Les données
+synchronisées avec le compte Google reviennent ; les données purement locales
+sont perdues (faire un export CSV avant).
+
+## Assistant IA et discussion du foyer
+
+La clé Groq est **intégrée à l'application** (via `local.properties`, embarquée
+dans l'APK au build). Aucune saisie n'est nécessaire au premier lancement.
+Elle peut être remplacée dans ⚙️ Réglages → Assistant IA → déplier
+« Configurer la clé de l'assistant » (section repliée par défaut, discrète).
+
+Modèle par défaut : `openai/gpt-oss-120b` (compatible outils).
+
+Dans l'onglet **Foyer** :
+
+- onglet *Discussion* : chaque membre choisit son nom au premier message et
+  écrit dans le fil commun. La puce **Résumé IA** (avec le nombre de nouveaux
+  messages) ouvre un **casier latéral** contenant le résumé : décisions,
+  montants et tâches. L'IA le met à jour automatiquement tous les 8 nouveaux
+  messages, ou sur demande avec « Résumer maintenant » ;
+- onglet *Assistant* : questions sur le budget, propositions de transaction à
+  valider.
+
+⚠️ La clé embarquée est extractible de l'APK : ce montage convient à un APK
+privé, pas à une publication sur le Play Store.
+
+## Données et partage entre téléphones
+
+Les données sont stockées **localement** (Room/SQLite) : transactions, budgets,
+récurrents et messages du foyer.
+
+Firebase est configuré pour le projet `bazary-mg` (app Android `mg.bazary.budget`,
+Google Sign-In activé, Firestore créé en `africa-south1`,
+`app/google-services.json` intégrée au build). L'empreinte SHA-1 de l'APK
+installée doit figurer dans Firebase : voir « Connexion Google (erreur 28444)
+— résolu ».
+
+Juste après le splash, l'application demande la **connexion Google**
+(Credential Manager + Firebase Auth) : elle est **obligatoire** pour utiliser
+l'app (pas de bouton « Continuer sans compte »). Une fois connecté, le compte
+est synchronisé entre les téléphones via Firestore (`households/main/...`) :
+catégories, transactions, budgets, dépenses récurrentes et discussion du
+foyer. Les modifications distantes arrivent en temps réel, les modifications
+locales sont envoyées par lots.
+
+Les données restent stockées localement (Room) : après la connexion, dépenses,
+budgets, foyer, etc. sont accessibles **hors ligne**. La session Firebase est
+conservée : au lancement hors ligne l'app s'ouvre directement. Depuis
+⚙️ Réglages → Connexion Google, on peut se déconnecter (l'app revient à
+l'écran de connexion obligatoire) ou se reconnecter.
+
+## Connexion Google (erreur 28444) — résolu
+
+`[28444] Developer console is not set up correctly` signifie que Google Play
+Services refuse l'application : le couple **package + empreinte SHA-1** n'est
+pas reconnu par un client OAuth **Android** du projet Google Cloud auquel
+appartient le client web utilisé comme `serverClientId`.
+
+### Cause trouvée le 15/12/2026
+
+Le compte Google possède plusieurs projets Firebase. La même application
+`mg.bazary.budget` avec la même empreinte SHA-1
+(`C3:B8:…:33:58`) avait été enregistrée dans **deux** projets :
+
+- `bazary-mg` (n° `125583567241`) : le projet réellement utilisé par l'app
+  (c'est de là que vient `default_web_client_id`) ;
+- `bazary-buy` (n° `437181799685`) : projet parasite qui détenait le client
+  OAuth **Android** correspondant.
+
+Firebase signalait d'ailleurs un conflit « empreinte SHA-1 + package déjà
+utilisée ». Le client web de `bazary-mg` n'avait donc **aucun** client Android
+associé dans son propre projet → erreur 28444.
+
+### Correctif appliqué
+
+1. Suppression de l'empreinte SHA-1 de l'app `mg.bazary.budget` dans
+   **bazary-buy** (Firebase → Paramètres → application → certificat).
+2. Suppression du client OAuth **Android** orphelin dans **bazary-buy**
+   (Google Cloud → Identifiants).
+3. Création du client OAuth **Android** dans **bazary-mg** :
+   nom `Bazary Android`, package `mg.bazary.budget`, empreinte
+   `C3:B8:DF:54:51:9F:21:5C:9D:41:07:7D:B0:37:AB:1D:52:91:33:58`.
+   ID obtenu :
+   `125583567241-c4cc7huni9slibfagk91lqlu6kasvr5b.apps.googleusercontent.com`.
+4. `app/google-services.json` retéléchargé : il contient désormais deux
+   `oauth_client` — le client **Android** (`client_type: 1`) et le client
+   **Web** (`client_type: 3`, toujours `default_web_client_id`).
+   Ancienne version conservée en `app/google-services.json.bak-0.3.0`.
+
+### Procédure de contrôle (pour mémoire)
+
+1. Console Firebase → `bazary-mg` → Paramètres → `mg.bazary.budget` :
+   l'empreinte SHA-1 de l'APK installée doit y figurer (⚙️ Réglages →
+   Connexion Google dans l'app pour la lire / copier le diagnostic).
+2. Google Cloud → projet `bazary-mg` → **Google Auth Platform → Clients** :
+   un client **Android** `mg.bazary.budget` + SHA-1, et le client **Web**
+   `125583567241-bcqc6dlacvpqkn4ptsn12p4ulgb02tmg.apps.googleusercontent.com`,
+   dans le **même projet**.
+3. Écran de consentement : nom d'app + e-mail renseignés, portées `openid`,
+   `email`, `profile`. Le projet `bazary-mg` est **en production** (pas besoin
+   d'utilisateurs test).
+4. API **Identity Toolkit** (Firebase Authentication) activée.
+5. Logs en cas de doute :
+   `adb logcat | findstr /i "28444 CredentialManager GoogleIdToken"`.
+
+⚠️ À chaque nouvelle empreinte (clé release), répéter : ajouter le SHA-1 dans
+Firebase `bazary-mg`, vérifier/créer le client Android correspondant,
+retélécharger `google-services.json`, recompiler.
+
+**Testé le 15/12/2026** sur un ZTE Blade A35 Core (Android 13) via ADB sans
+fil : `Bazary-debug.apk` (0.3.0/3) → Foyer → « Qui écrit ? » → « Se connecter
+avec Google » → choix du compte → consentement → « Connecté : Odilon Michel
+Lahiniriko ». Compte confirmé dans ⚙️ Réglages → Connexion Google et conservé
+après redémarrage de l'app. Plus aucune erreur `[28444]`.
+
+**Version 0.3.1 (4)** : connexion obligatoire au lancement, bloc « Connexion
+Google » des Réglages (compte + « Se déconnecter »), sections « Diagnostic »
+et « Configurer la clé de l'assistant » repliables. Testé sur le même
+téléphone : déconnexion → écran obligatoire sans « Continuer sans compte » →
+reconnexion Google → retour à l'accueil, compte retrouvé, aucune erreur log.
+
+## Technique
+
+- Kotlin + Jetpack Compose + Material 3
+- Room (SQLite), DataStore, coroutines/Flow
+- Media3 ExoPlayer pour le splash vidéo
+- OkHttp pour l'API Groq (compatible OpenAI, tool calling)
+- AGP 9.5, Gradle 9.6, compileSdk 37, minSdk 26
+- Injection de dépendances manuelle (`AppContainer`)
+
+### Compiler
+
+```
+set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+gradlew.bat :app:assembleDebug
+```
+
+ou double-cliquer `build-apk.bat`.
+
+Pour une APK release (signée avec `keystore.properties`, voir « Clé de
+signature release ») :
+
+```
+build-release.bat
+```
+
+### Régénérer les icônes
+
+```
+powershell -ExecutionPolicy Bypass -File tools\make_icons.ps1
+```
+
+Le script part de `logo d'app.jpg` (fond blanc retiré) et compose le logo sur
+le fond or `#ECC641`.
+
+### Préparer le logo de l'écran de connexion
+
+```
+powershell -ExecutionPolicy Bypass -File tools\make_logo_asset.ps1
+```
+
+Le script détoure `logo d'app.jpg` (coins rendus transparents, marge retirée) et
+écrit `res/drawable-nodpi/logo_bazary.png`.
+
+### Structure
+
+```
+app/src/main/java/mg/bazary/budget/
+  ai/          client Groq, outils financiers, moteur et résumés
+  core/        montants, devises, dates
+  data/auth/   connexion Google (Firebase Auth + Credential Manager),
+               diagnostic de connexion (empreinte SHA-1, codes d'erreur)
+  data/db/     entités et DAO Room
+  data/prefs/  réglages DataStore
+  data/repo/   dépôts (transactions, budgets, récurrents, chat)
+  data/sync/   synchronisation du compte entre téléphones (Firestore)
+  data/export/ export CSV
+  domain/      agrégations et calculs
+  ui/          écrans Compose + ViewModels
+               (auth : écran de connexion, bouton Google officiel ;
+                foyer : discussion + casier latéral du résumé IA)
+```
+
+## À traiter à la prochaine session
+
+- [x] **Connexion Google** : erreur `[28444] Developer console is not set
+  correctly` sur l'écran de connexion.
+  - *Cause trouvée le 15/12/2026* : la même empreinte SHA-1 + package existait
+    dans deux projets Firebase (`bazary-mg` et `bazary-buy`). Le client OAuth
+    Android vivait dans `bazary-buy` tandis que l'app utilisait le client web
+    de `bazary-mg` → conflit.
+  - *Correctif appliqué* : empreinte retirée de `bazary-buy`, client Android
+    orphelin supprimé, client Android `Bazary Android` créé dans `bazary-mg`
+    (`125583567241-c4cc7huni9slibfagk91lqlu6kasvr5b`), `google-services.json`
+    retéléchargé (contient désormais client Android + client web). Détail dans
+    « Connexion Google (erreur 28444) — résolu ».
+  - *Dans l'app* : message d'erreur explicite, empreinte SHA-1 de l'APK
+    installée affichée avec « Copier le diagnostic » ; ⚙️ Réglages →
+    Connexion Google montre compte, version, état Play Services et empreinte.
+- [x] **Logo de l'application** : le vrai logo remplace le « B » de l'écran de
+  connexion (`ui/auth/SignInGate.kt`), extrait de `logo d'app.jpg` avec fond
+  transparent via `tools/make_logo_asset.ps1`.
+- [x] **Logo Google officiel** : bouton « Continuer avec Google » conforme aux
+  règles de marque (`ui/auth/GoogleSignInButton.kt`, « G » multicolore dans
+  `res/drawable/ic_google_g.xml`), repris aussi dans « Qui écrit ? » du Foyer.
+- [x] **Résumé de l'IA** : il a sa propre section dans le Foyer. La puce
+  « Résumé IA » (avec compteur de nouveaux messages) ouvre un casier latéral
+  avec le résumé, son état et le bouton « Résumer maintenant ».
+- [x] **Mise à jour hors Play Store** : option **Obtainium** retenue, procédure
+  décrite ci-dessus. La signature release est câblée
+  (`tools\make_keystore.ps1`, `build-release.bat`) : restent à lancer le script
+  et à déclarer l'empreinte release dans Firebase.
+
+## Prochaines étapes
+
+- [ ] Restreindre les règles Firestore aux comptes Google de la famille
+- [ ] Synchroniser aussi les réglages du foyer et le résumé IA
+- [ ] Import des notifications bancaires et SMS
+- [ ] Scan de reçus (OCR ML Kit)
+- [ ] Verrouillage biométrique
+- [ ] Traduction malgache
+- [ ] Tests unitaires et APK release signé

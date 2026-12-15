@@ -1,0 +1,47 @@
+package mg.bazary.budget
+
+import android.content.Context
+import mg.bazary.budget.data.auth.AuthRepository
+import mg.bazary.budget.data.db.BazaryDatabase
+import mg.bazary.budget.data.db.defaultCategories
+import mg.bazary.budget.data.export.CsvExporter
+import mg.bazary.budget.data.prefs.SettingsRepository
+import mg.bazary.budget.data.repo.BudgetRepository
+import mg.bazary.budget.data.repo.CategoryRepository
+import mg.bazary.budget.data.repo.ChatRepository
+import mg.bazary.budget.data.repo.RecurringRepository
+import mg.bazary.budget.data.repo.TransactionRepository
+import mg.bazary.budget.data.sync.SyncRepository
+
+/**
+ * Injection de dépendances manuelle : un seul graphe, créé au démarrage.
+ * Volontairement sans Hilt pour garder le build simple et rapide.
+ */
+class AppContainer(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val database = BazaryDatabase.create(appContext)
+
+    val settingsRepository = SettingsRepository(appContext)
+    val authRepository = AuthRepository(appContext)
+    val categoryRepository = CategoryRepository(database.categoryDao())
+    val transactionRepository = TransactionRepository(database.transactionDao())
+    val budgetRepository = BudgetRepository(database.budgetDao())
+    val recurringRepository = RecurringRepository(database.recurringDao(), database.transactionDao())
+    val chatRepository = ChatRepository(database.chatDao())
+    val syncRepository = SyncRepository(database)
+    val csvExporter = CsvExporter(
+        context = appContext,
+        transactionRepository = transactionRepository,
+        categoryRepository = categoryRepository,
+        settingsRepository = settingsRepository,
+    )
+
+    suspend fun seedIfNeeded() {
+        if (categoryRepository.count() == 0) {
+            categoryRepository.insertDefaults(defaultCategories())
+        }
+    }
+
+    suspend fun generateRecurring() = recurringRepository.generateDue()
+}

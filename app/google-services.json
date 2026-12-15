@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "125583567241",
+    "project_id": "bazary-mg",
+    "storage_bucket": "bazary-mg.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:125583567241:android:c7d1183bd426a33dcb1958",
+        "android_client_info": {
+          "package_name": "mg.bazary.budget"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "125583567241-c4cc7huni9slibfagk91lqlu6kasvr5b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "mg.bazary.budget",
+            "certificate_hash": "c3b8df54519f215c9d41077db037ab1d52913358"
+          }
+        },
+        {
+          "client_id": "125583567241-bcqc6dlacvpqkn4ptsn12p4ulgb02tmg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM01d9CpEKI0SZPZdrPmzsEiRqXT1R5HU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "125583567241-bcqc6dlacvpqkn4ptsn12p4ulgb02tmg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
