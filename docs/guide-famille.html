@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guide Bazary pour la famille</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f2a26; font-size: 10.5pt; line-height: 1.45; }
+  h1 { font-size: 22pt; color: #1f5d46; margin: 0 0 2mm; }
+  h2 { font-size: 13pt; color: #1f5d46; border-bottom: 1px solid #cfe0d6; padding-bottom: 1mm; margin-top: 7mm; }
+  h3 { font-size: 11pt; margin: 4mm 0 1mm; }
+  .sub { color: #5a6b63; margin-bottom: 6mm; }
+  ol, ul { margin: 1mm 0 2mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  code { background: #f2f5f3; padding: 0.3mm 1.2mm; border-radius: 2px; font-size: 9.5pt; }
+  .box { background: #f6faf7; border-left: 3px solid #2e7d5b; padding: 3mm 4mm; margin: 3mm 0; }
+  .warn { background: #fdf7ec; border-left: 3px solid #d9a441; padding: 3mm 4mm; margin: 3mm 0; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0; }
+  th, td { border: 1px solid #d7e2db; padding: 1.6mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #eef5f0; }
+  .small { font-size: 9pt; color: #5a6b63; }
+  footer { margin-top: 8mm; border-top: 1px solid #d7e2db; padding-top: 2mm; font-size: 8.5pt; color: #6b7a72; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Bazary</h1>
+<div class="sub">Guide de la famille : installer, se connecter, recevoir les mises à jour</div>
+
+<h2>1. À quoi sert Bazary ?</h2>
+<p>Bazary sert à suivre le budget de la famille&nbsp;: dépenses, revenus, budgets par catégorie, rapports et une discussion commune (l'onglet <strong>Chat</strong>).</p>
+<p>Les données du foyer sont <strong>partagées entre les téléphones</strong> de la famille&nbsp;: quand quelqu'un ajoute une dépense, elle apparaît chez les autres. Chacun se connecte avec <strong>son propre compte Google</strong>.</p>
+
+<h2>2. Installer l'application sur un nouveau téléphone</h2>
+<p>Il faut d'abord installer <strong>Obtainium</strong> (l'outil qui installe et met à jour Bazary sans passer par le Play Store), puis Bazary.</p>
+<ol>
+  <li>Ouvrir <code>https://obtainium.imranr.dev</code> dans le navigateur du téléphone et télécharger Obtainium.</li>
+  <li>Ouvrir le fichier téléchargé et l'installer. Si Android le demande&nbsp;: autoriser «&nbsp;Installer des applications inconnues&nbsp;» pour le navigateur ou pour Fichiers.</li>
+  <li>Ouvrir <strong>Obtainium</strong> → bouton <strong>+</strong> (Ajouter) → coller&nbsp;:<br><code>https://github.com/OMI-IK/bazary</code> → <strong>Ajouter</strong>.</li>
+  <li>Appuyer sur l'entrée <strong>Bazary</strong> → <strong>Installer</strong>.</li>
+  <li>Autoriser, si demandé&nbsp;:
+    <ul>
+      <li>les notifications&nbsp;;</li>
+      <li>l'installation d'applications inconnues <strong>pour Obtainium</strong>&nbsp;;</li>
+      <li>désactiver l'<strong>optimisation de batterie</strong> pour Obtainium (pour qu'il vérifie les mises à jour en arrière-plan).</li>
+    </ul>
+  </li>
+  <li>Ouvrir <strong>Bazary</strong> → <strong>Se connecter avec Google</strong> et choisir son compte. Les données du foyer reviennent automatiquement.</li>
+</ol>
+
+<div class="box">
+  <strong>Astuce&nbsp;:</strong> une fois Obtainium installé, on peut aussi partager l'APK d'Obtainium à la famille (fichier <code>app-release.apk</code> téléchargé sur le site officiel).
+</div>
+
+<div class="pagebreak"></div>
+
+<h2>3. Les mises à jour</h2>
+<p>Quand une nouvelle version de Bazary est publiée, <strong>Obtainium la détecte tout seul</strong> (vérification toutes les 6&nbsp;h) et affiche une notification.</p>
+<table>
+  <tr><th>Étape</th><th>Qui le fait ?</th></tr>
+  <tr><td>Compiler et publier la nouvelle version</td><td>Celui qui développe (envoi d'un tag sur GitHub)</td></tr>
+  <tr><td>Détecter la nouvelle version</td><td>Obtainium, automatiquement</td></tr>
+  <tr><td>Appuyer sur «&nbsp;Mettre à jour&nbsp;»</td><td>Toi, en un appui (Android l'exige)</td></tr>
+</table>
+<p>Il n'y a <strong>rien à envoyer par WhatsApp</strong> et personne à déranger&nbsp;: chacun reçoit la notification sur son téléphone.</p>
+
+<div class="warn">
+  <strong>Un appui est demandé à chaque mise à jour.</strong> Android n'autorise pas une application ordinaire à installer une autre applique sans confirmation. Ce n'est qu'à la première installation qu'il y a quelques autorisations en plus.
+</div>
+
+<h2>4. Se connecter</h2>
+<ul>
+  <li>Au premier lancement, Bazary demande la connexion Google&nbsp;: c'est obligatoire pour utiliser l'application.</li>
+  <li>Une fois connecté, l'application reste utilisable <strong>hors ligne</strong>&nbsp;: les dépenses et le chat restent accessibles sans internet, et se synchronisent quand la connexion revient.</li>
+  <li>Pour changer de compte ou se déconnecter&nbsp;: ⚙️ Réglages → Connexion Google.</li>
+</ul>
+
+<h2>5. Questions fréquentes</h2>
+<h3>Où sont mes données ?</h3>
+<p>Sur le téléphone (base locale) et, quand on est connecté, dans le foyer partagé de la famille sur les serveurs Google (Firebase). Seuls les membres connectés au même foyer les voient.</p>
+
+<h3>J'ai changé de téléphone, je récupère mes données ?</h3>
+<p>Oui&nbsp;: installer l'application, se connecter avec le même compte Google, et le foyer revient. Ce qui n'a jamais été synchronisé (mode hors ligne) n'est pas récupéré&nbsp;: faire un export CSV avant (⚙️ Réglages → Exporter en CSV).</p>
+
+<h3>Obtainium ne propose pas de mise à jour</h3>
+<p>Ouvrir Obtainium et appuyer sur Bazary → «&nbsp;Vérifier et mettre à jour&nbsp;». Vérifier aussi que l'optimisation de batterie est désactivée pour Obtainium.</p>
+
+<h3>L'installation de la mise à jour échoue</h3>
+<p>Cela arrive si une version plus récente a été installée entre-temps, ou si le téléphone n'a pas assez d'espace. Contacter la personne qui publie les versions.</p>
+
+<h2>6. Résumé en une page</h2>
+<ol>
+  <li>Installer Obtainium.</li>
+  <li>Dans Obtainium, ajouter <code>https://github.com/OMI-IK/bazary</code>.</li>
+  <li>Installer Bazary depuis Obtainium.</li>
+  <li>Se connecter avec Google.</li>
+  <li>Ensuite&nbsp;: accepter la mise à jour quand la notification arrive.</li>
+</ol>
+
+<footer>Bazary • suivi du budget familial • Dépôt&nbsp;: github.com/OMI-IK/bazary • Généré le 15 décembre 2026</footer>
+
+</body>
+</html>

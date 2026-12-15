@@ -17,6 +17,7 @@ import mg.bazary.budget.ui.BazaryRoot
 import mg.bazary.budget.ui.auth.SignInGate
 import mg.bazary.budget.ui.splash.SplashVideo
 import mg.bazary.budget.ui.theme.BazaryTheme
+import mg.bazary.budget.ui.update.UpdatePrompt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (splashDone) {
                         SignInGate { BazaryRoot() }
+                        UpdatePrompt()
                     } else {
                         SplashVideo(onFinished = { splashDone = true })
                     }

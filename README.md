@@ -113,6 +113,21 @@ Obtainium → « Vérifier et mettre à jour »).
   fois. Seul le Play Store peut installer silencieusement (compte
   développeur payant).
 
+### Mise à jour intégrée à Bazary (sans Obtainium)
+
+Depuis la 0.3.4, Bazary vérifie lui-même la dernière release de
+`OMI-IK/bazary` au lancement (au plus une fois par 12 h) : si une version
+plus récente existe, il affiche « Mise à jour disponible », télécharge l'APK
+et ouvre l'installeur Android.
+
+C'est la voie la plus simple pour la famille, Obtainium devient facultatif :
+
+1. installer Bazary une première fois à la main (APK reçue par WhatsApp ou
+   depuis la page Releases) ;
+2. à la première mise à jour, autoriser Bazary à installer des applications
+   (Réglages → Applications → Bazary → Installer des applications inconnues) ;
+3. ensuite, un appui sur « Mettre à jour » à chaque nouvelle version.
+
 ## Clé de signature release
 
 Aujourd'hui l'APK est signée avec la clé **debug**. Elle suffit pour tester,
