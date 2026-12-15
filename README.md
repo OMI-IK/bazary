@@ -48,6 +48,27 @@ Les mises à jour hors Play Store passent par **Obtainium**
 (<https://obtainium.imranr.dev>), qui suit un lien stable vers l'APK et propose
 les nouvelles versions.
 
+Rôles de chaque service :
+
+- **Firebase (`bazary-mg`)** : comptes Google et synchronisation des données du
+  foyer entre téléphones. Ne distribue pas l'application.
+- **GitHub (`OMI-IK/bazary`)** : héberge le code et les APK (Releases).
+  GitHub Actions compile l'APK à chaque tag.
+- **Obtainium** (sur le téléphone) : surveille les Releases, télécharge l'APK
+  et la passe à l'installeur Android.
+
+Installer sur un nouveau téléphone (une seule fois) :
+
+1. Ouvrir <https://obtainium.imranr.dev>, télécharger et installer Obtainium
+   (autoriser « Installer des applications inconnues » pour le navigateur).
+2. Obtainium → « + »/Ajouter → coller `https://github.com/OMI-IK/bazary` →
+   **Ajouter**.
+3. Appuyer sur l'entrée **Bazary** → **Installer**.
+4. Autoriser : notifications, installation d'applications inconnues pour
+   Obtainium, et désactiver l'optimisation de batterie pour Obtainium.
+5. Ouvrir Bazary → « Se connecter avec Google » : les données du foyer
+   reviennent automatiquement.
+
 Préparation (déjà faite le 15/12/2026) :
 
 1. Code poussé sur <https://github.com/OMI-IK/bazary> (public).
@@ -88,7 +109,9 @@ Obtainium → « Vérifier et mettre à jour »).
   suivante) : il faudra alors une réinstallation unique sur chaque téléphone ;
 - Android demande toujours une confirmation avant d'installer (sauf
   téléphone rooté) : Obtainium affiche la notification, l'utilisateur tape
-  « Installer ».
+  « Installer ». C'est un appui par mise à jour, pas seulement la première
+  fois. Seul le Play Store peut installer silencieusement (compte
+  développeur payant).
 
 ## Clé de signature release
 
