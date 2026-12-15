@@ -4,11 +4,14 @@ import android.content.Context
 import mg.bazary.budget.data.auth.AuthRepository
 import mg.bazary.budget.data.db.BazaryDatabase
 import mg.bazary.budget.data.db.defaultCategories
+import mg.bazary.budget.data.db.defaultGroceryItems
+import mg.bazary.budget.data.db.defaultMealPlans
 import mg.bazary.budget.data.export.CsvExporter
 import mg.bazary.budget.data.prefs.SettingsRepository
 import mg.bazary.budget.data.repo.BudgetRepository
 import mg.bazary.budget.data.repo.CategoryRepository
 import mg.bazary.budget.data.repo.ChatRepository
+import mg.bazary.budget.data.repo.MarketRepository
 import mg.bazary.budget.data.repo.RecurringRepository
 import mg.bazary.budget.data.repo.TransactionRepository
 import mg.bazary.budget.data.sync.SyncRepository
@@ -29,6 +32,12 @@ class AppContainer(context: Context) {
     val budgetRepository = BudgetRepository(database.budgetDao())
     val recurringRepository = RecurringRepository(database.recurringDao(), database.transactionDao())
     val chatRepository = ChatRepository(database.chatDao())
+    val marketRepository = MarketRepository(
+        mealDao = database.mealPlanDao(),
+        groceryDao = database.groceryDao(),
+        transactionDao = database.transactionDao(),
+        categoryDao = database.categoryDao(),
+    )
     val syncRepository = SyncRepository(database)
     val csvExporter = CsvExporter(
         context = appContext,
@@ -40,6 +49,12 @@ class AppContainer(context: Context) {
     suspend fun seedIfNeeded() {
         if (categoryRepository.count() == 0) {
             categoryRepository.insertDefaults(defaultCategories())
+        }
+        if (marketRepository.mealCount() == 0) {
+            marketRepository.insertDefaultMeals(defaultMealPlans())
+        }
+        if (marketRepository.groceryCount() == 0) {
+            marketRepository.insertDefaultGroceries(defaultGroceryItems())
         }
     }
 

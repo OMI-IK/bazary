@@ -606,7 +606,11 @@ private fun DisclosureRow(
 
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,

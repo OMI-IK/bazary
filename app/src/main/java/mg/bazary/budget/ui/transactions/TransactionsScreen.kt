@@ -18,6 +18,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -158,7 +159,17 @@ fun TransactionsScreen(
                 }
             }
             if (state.transactions.isEmpty()) {
-                item { EmptyHint("Aucune transaction sur ce mois.") }
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        EmptyHint("Aucune transaction sur ce mois.")
+                        OutlinedButton(onClick = onAddTransaction) {
+                            Text("Ajouter une transaction")
+                        }
+                    }
+                }
             } else {
                 val grouped = state.transactions
                     .groupBy { it.dateEpochDay }

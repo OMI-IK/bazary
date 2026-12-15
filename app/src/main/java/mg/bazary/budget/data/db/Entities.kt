@@ -71,3 +71,43 @@ data class ChatMessageEntity(
     val text: String,
     val createdAt: Long,
 )
+
+/** Créneau de repas dans le menu familial hebdomadaire. */
+enum class MealSlot(val label: String, val order: Int) {
+    BREAKFAST("Petit-déjeuner", 0),
+    LUNCH("Déjeuner", 1),
+    SNACK("Goûter", 2),
+    DINNER("Dîner", 3),
+}
+
+/** Repas planifié pour un jour de la semaine (1 = Lundi .. 7 = Dimanche). */
+@Entity(
+    tableName = "meal_plans",
+    indices = [Index("dayOfWeek")],
+)
+data class MealPlanEntity(
+    @PrimaryKey val id: String,
+    val dayOfWeek: Int,
+    val slot: String,
+    val title: String,
+    val note: String = "",
+)
+
+/** Article de la liste des courses du foyer. */
+@Entity(
+    tableName = "grocery_items",
+    indices = [Index("aisle")],
+)
+data class GroceryItemEntity(
+    @PrimaryKey val id: String,
+    val aisle: String,
+    val name: String,
+    val quantityLabel: String,
+    val perMealLabel: String = "",
+    val unitPriceMinor: Long = 0L,
+    val estimatedTotalMinor: Long = 0L,
+    val actualTotalMinor: Long = 0L,
+    val checked: Boolean = false,
+    val note: String = "",
+    val sortOrder: Int = 0,
+)

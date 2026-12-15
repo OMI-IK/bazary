@@ -25,6 +25,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -166,7 +167,20 @@ fun HomeScreen(
             }
             if (state.budgets.isEmpty()) {
                 item {
-                    EmptyHint("Aucun budget défini pour ce mois.\nAjoute des limites par catégorie pour mieux maîtriser tes dépenses.")
+                    OutlinedCard(
+                        onClick = onOpenBudgets,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text(
+                            text = "Aucun budget défini pour ce mois — Appuie ici pour fixer des limites par catégorie.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
                 }
             } else {
                 items(state.budgets.take(4)) { progress ->
@@ -248,7 +262,7 @@ private fun BalanceCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.10f))
+                        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f))
                         .padding(12.dp),
                 )
                 MiniStat(
@@ -259,7 +273,7 @@ private fun BalanceCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.10f))
+                        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f))
                         .padding(12.dp),
                 )
             }

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,6 +29,7 @@ import androidx.navigation.navArgument
 import mg.bazary.budget.ui.budgets.BudgetsScreen
 import mg.bazary.budget.ui.foyer.FoyerScreen
 import mg.bazary.budget.ui.home.HomeScreen
+import mg.bazary.budget.ui.market.MarketScreen
 import mg.bazary.budget.ui.recurring.RecurringScreen
 import mg.bazary.budget.ui.reports.ReportsScreen
 import mg.bazary.budget.ui.settings.SettingsScreen
@@ -43,7 +45,7 @@ private data class TabItem(
 private val tabs = listOf(
     TabItem("home", "Accueil", Icons.Filled.Home),
     TabItem("budgets", "Budgets", Icons.Filled.AccountBalanceWallet),
-    TabItem("transactions", "Transactions", Icons.Filled.ReceiptLong),
+    TabItem("transactions", "Journal", Icons.Filled.ReceiptLong),
     TabItem("reports", "Rapports", Icons.Filled.PieChart),
     TabItem("foyer", "Chat", Icons.Filled.Forum),
 )
@@ -88,7 +90,11 @@ fun BazaryRoot() {
             composable("budgets") {
                 BudgetsScreen(
                     onOpenRecurring = { navController.navigate("recurring") },
+                    onOpenMarket = { navController.navigate("market") },
                 )
+            }
+            composable("market") {
+                MarketScreen(onBack = { navController.popBackStack() })
             }
             composable("reports") { ReportsScreen() }
             composable("foyer") {
@@ -133,7 +139,14 @@ private fun BazaryBottomBar(
                 selected = currentRoute == tab.route,
                 onClick = { onSelect(tab.route) },
                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label) },
+                label = {
+                    Text(
+                        text = tab.label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
     }

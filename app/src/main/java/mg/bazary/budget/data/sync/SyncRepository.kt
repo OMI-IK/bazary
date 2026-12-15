@@ -1,5 +1,6 @@
 package mg.bazary.budget.data.sync
 
+import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
@@ -19,6 +20,8 @@ import mg.bazary.budget.data.db.BazaryDatabase
 import mg.bazary.budget.data.db.BudgetEntity
 import mg.bazary.budget.data.db.CategoryEntity
 import mg.bazary.budget.data.db.ChatMessageEntity
+import mg.bazary.budget.data.db.GroceryItemEntity
+import mg.bazary.budget.data.db.MealPlanEntity
 import mg.bazary.budget.data.db.RecurringEntity
 import mg.bazary.budget.data.db.TransactionEntity
 import mg.bazary.budget.data.db.TxType
@@ -61,8 +64,13 @@ class SyncRepository(private val db: BazaryDatabase) {
         pushJob = scope.launch {
             delay(PUSH_START_DELAY_MS)
             while (isActive && isSignedIn()) {
-                mutex.withLock {
-                    mirrors.forEach { it.push() }
+                mirrors.forEach { mirror ->
+                    if (!isActive || !isSignedIn()) return@forEach
+                    try {
+                        mirror.push()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Échec push ${mirror.name} : ${e.message}")
+                    }
                 }
                 delay(PUSH_INTERVAL_MS)
             }
@@ -235,6 +243,68 @@ class SyncRepository(private val db: BazaryDatabase) {
             upsertLocal = { db.chatDao().upsert(it) },
             deleteLocal = { db.chatDao().deleteById(it) },
         )
+
+        mirrors += Mirror(
+            name = "meal_plans",
+            localList = { db.mealPlanDao().getAll() },
+            keyOf = { it.id },
+            toFields = { m ->
+                mapOf(
+                    "dayOfWeek" to m.dayOfWeek.toLong(),
+                    "slot" to m.slot,
+                    "title" to m.title,
+                    "note" to m.note,
+                )
+            },
+            fromFields = fields@{ id, m ->
+                MealPlanEntity(
+                    id = id,
+                    dayOfWeek = (m.number("dayOfWeek") ?: 1L).toInt(),
+                    slot = m.string("slot") ?: return@fields null,
+                    title = m.string("title") ?: return@fields null,
+                    note = m.string("note").orEmpty(),
+                )
+            },
+            upsertLocal = { db.mealPlanDao().upsert(it) },
+            deleteLocal = { db.mealPlanDao().deleteById(it) },
+        )
+
+        mirrors += Mirror(
+            name = "grocery_items",
+            localList = { db.groceryDao().getAll() },
+            keyOf = { it.id },
+            toFields = { g ->
+                mapOf(
+                    "aisle" to g.aisle,
+                    "name" to g.name,
+                    "quantityLabel" to g.quantityLabel,
+                    "perMealLabel" to g.perMealLabel,
+                    "unitPriceMinor" to g.unitPriceMinor,
+                    "estimatedTotalMinor" to g.estimatedTotalMinor,
+                    "actualTotalMinor" to g.actualTotalMinor,
+                    "checked" to g.checked,
+                    "note" to g.note,
+                    "sortOrder" to g.sortOrder.toLong(),
+                )
+            },
+            fromFields = fields@{ id, m ->
+                GroceryItemEntity(
+                    id = id,
+                    aisle = m.string("aisle") ?: "Produits divers",
+                    name = m.string("name") ?: return@fields null,
+                    quantityLabel = m.string("quantityLabel").orEmpty(),
+                    perMealLabel = m.string("perMealLabel").orEmpty(),
+                    unitPriceMinor = m.number("unitPriceMinor") ?: 0L,
+                    estimatedTotalMinor = m.number("estimatedTotalMinor") ?: 0L,
+                    actualTotalMinor = m.number("actualTotalMinor") ?: 0L,
+                    checked = m.bool("checked") ?: false,
+                    note = m.string("note").orEmpty(),
+                    sortOrder = (m.number("sortOrder") ?: 0L).toInt(),
+                )
+            },
+            upsertLocal = { db.groceryDao().upsert(it) },
+            deleteLocal = { db.groceryDao().deleteById(it) },
+        )
     }
 
     /**
@@ -293,19 +363,48 @@ class SyncRepository(private val db: BazaryDatabase) {
         }
 
         suspend fun push() {
-            if (name !in ready) return
-            val remote = remoteState[name] ?: return
-            val local = localList().associateBy { keyOf(it) }
-            local.forEach { (id, entity) ->
-                val fields = toFields(entity)
-                if (remote[id] != fields) {
+            val (toUpsert, toDelete) = mutex.withLock {
+                if (name !in ready) return
+                val remote = remoteState[name] ?: return
+                val local = localList().associateBy { keyOf(it) }
+                val upserts = local.mapNotNull { (id, entity) ->
+                    val fields = toFields(entity)
+                    if (remote[id] != fields) id to fields else null
+                }
+                val deletes = (remote.keys - local.keys).toList()
+                upserts to deletes
+            }
+
+            if (toUpsert.isEmpty() && toDelete.isEmpty()) return
+
+            val succeededUpserts = mutableListOf<Pair<String, Map<String, Any?>>>()
+            for ((id, fields) in toUpsert) {
+                if (!started || !isSignedIn()) break
+                try {
                     collection.document(id).set(fields).await()
-                    remote[id] = fields
+                    succeededUpserts += id to fields
+                } catch (e: Exception) {
+                    Log.w(TAG, "Échec envoi $name/$id : ${e.message}")
                 }
             }
-            (remote.keys - local.keys).toList().forEach { id ->
-                collection.document(id).delete().await()
-                remote.remove(id)
+
+            val succeededDeletes = mutableListOf<String>()
+            for (id in toDelete) {
+                if (!started || !isSignedIn()) break
+                try {
+                    collection.document(id).delete().await()
+                    succeededDeletes += id
+                } catch (e: Exception) {
+                    Log.w(TAG, "Échec suppression $name/$id : ${e.message}")
+                }
+            }
+
+            if (succeededUpserts.isEmpty() && succeededDeletes.isEmpty()) return
+            mutex.withLock {
+                if (!started) return
+                val remote = remoteState[name] ?: return
+                succeededUpserts.forEach { (id, fields) -> remote[id] = fields }
+                succeededDeletes.forEach { id -> remote.remove(id) }
             }
         }
     }
@@ -330,6 +429,7 @@ class SyncRepository(private val db: BazaryDatabase) {
 
     companion object {
         const val DEFAULT_HOUSEHOLD = "main"
+        private const val TAG = "SyncRepository"
         private const val PUSH_START_DELAY_MS = 2_500L
         private const val PUSH_INTERVAL_MS = 4_000L
     }

@@ -1,11 +1,14 @@
 package mg.bazary.budget.ai
 
-import mg.bazary.budget.AppContainer
-import mg.bazary.budget.core.formatMoney
+import mg.bazary.budget.core.CurrencyInfo
+import mg.bazary.budget.core.MGA
+import mg.bazary.budget.core.minorToUnits
+import mg.bazary.budget.core.unitsToMinor
 import mg.bazary.budget.data.db.CategoryEntity
 import mg.bazary.budget.data.db.TxType
 import mg.bazary.budget.data.repo.BudgetRepository
 import mg.bazary.budget.data.repo.CategoryRepository
+import mg.bazary.budget.data.repo.MarketRepository
 import mg.bazary.budget.data.repo.TransactionRepository
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +34,8 @@ class FinanceTools(
     private val transactions: TransactionRepository,
     private val categories: CategoryRepository,
     private val budgets: BudgetRepository,
+    private val market: MarketRepository? = null,
+    private val currency: CurrencyInfo = MGA,
     private val today: LocalDate = LocalDate.now(),
 ) {
     val proposals = mutableListOf<TransactionProposal>()
@@ -41,6 +46,8 @@ class FinanceTools(
         "get_budget_status" -> budgetStatus(args.optString("month", ""))
         "search_transactions" -> search(args)
         "list_categories" -> listCategories()
+        "get_meal_plan" -> mealPlan(args.optInt("day", 0))
+        "get_grocery_list" -> groceryList(args.optBoolean("only_unchecked", false))
         "propose_transaction" -> propose(args)
         else -> JSONObject().put("error", "Outil inconnu : $name")
     }
@@ -65,6 +72,9 @@ class FinanceTools(
 
     private suspend fun categoryMap() = categories.getAll().associateBy { it.id }
 
+    private fun toMainUnits(minor: Long): Any =
+        if (currency.decimals == 0) minor else minorToUnits(minor, currency)
+
     private suspend fun summary(period: String): JSONObject {
         val (start, end) = periodRange(period)
         val txs = txsBetween(start, end)
@@ -74,19 +84,21 @@ class FinanceTools(
         val byCategory = txs.filter { it.type == TxType.EXPENSE.name }
             .groupBy { it.categoryId }
             .map { (id, list) ->
+                val catSum = list.sumOf { it.amountMinor }
                 JSONObject()
                     .put("category", cats[id]?.name ?: "Inconnue")
-                    .put("amount", list.sumOf { it.amountMinor })
-                    .put("share_percent", if (expenses == 0L) 0 else (list.sumOf { it.amountMinor } * 100 / expenses))
+                    .put("amount", toMainUnits(catSum))
+                    .put("share_percent", if (expenses == 0L) 0 else (catSum * 100 / expenses))
             }
-            .sortedByDescending { it.optLong("amount") }
+            .sortedByDescending { it.optDouble("amount") }
         return JSONObject()
             .put("period", period)
+            .put("currency", currency.code)
             .put("from", start.toString())
             .put("to", end.toString())
-            .put("expenses", expenses)
-            .put("incomes", incomes)
-            .put("balance", incomes - expenses)
+            .put("expenses", toMainUnits(expenses))
+            .put("incomes", toMainUnits(incomes))
+            .put("balance", toMainUnits(incomes - expenses))
             .put("expenses_by_category", JSONArray(byCategory))
     }
 
@@ -99,12 +111,13 @@ class FinanceTools(
             val sum = list.sumOf { it.amountMinor }
             JSONObject()
                 .put("category", cats[id]?.name ?: "Inconnue")
-                .put("amount", sum)
+                .put("amount", toMainUnits(sum))
                 .put("share_percent", if (total == 0L) 0 else sum * 100 / total)
-        }.sortedByDescending { it.optLong("amount") }
+        }.sortedByDescending { it.optDouble("amount") }
         return JSONObject()
             .put("period", period)
-            .put("total_expenses", total)
+            .put("currency", currency.code)
+            .put("total_expenses", toMainUnits(total))
             .put("breakdown", JSONArray(rows))
     }
 
@@ -119,9 +132,9 @@ class FinanceTools(
             val spent = spentByCategory[b.categoryId] ?: 0L
             JSONObject()
                 .put("category", cat.name)
-                .put("limit", b.limitMinor)
-                .put("spent", spent)
-                .put("remaining", (b.limitMinor - spent).coerceAtLeast(0))
+                .put("limit", toMainUnits(b.limitMinor))
+                .put("spent", toMainUnits(spent))
+                .put("remaining", toMainUnits((b.limitMinor - spent).coerceAtLeast(0)))
                 .put("over_budget", spent > b.limitMinor)
                 .put(
                     "status",
@@ -134,6 +147,7 @@ class FinanceTools(
         }
         return JSONObject()
             .put("month", month.toString())
+            .put("currency", currency.code)
             .put("budgets", JSONArray(list))
     }
 
@@ -146,8 +160,8 @@ class FinanceTools(
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val end = args.optString("to", "").takeIf { it.isNotBlank() }
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val min = args.optDouble("min_amount", -1.0).takeIf { it >= 0 }
-        val max = args.optDouble("max_amount", -1.0).takeIf { it >= 0 }
+        val minMinor = args.optDouble("min_amount", -1.0).takeIf { it >= 0 }?.let { unitsToMinor(it, currency) }
+        val maxMinor = args.optDouble("max_amount", -1.0).takeIf { it >= 0 }?.let { unitsToMinor(it, currency) }
 
         val rows = transactions.getAll()
             .asSequence()
@@ -161,26 +175,27 @@ class FinanceTools(
             }
             .filter { tx -> start == null || tx.dateEpochDay >= start.toEpochDay() }
             .filter { tx -> end == null || tx.dateEpochDay <= end.toEpochDay() }
-            .filter { tx -> min == null || tx.amountMinor >= min.toLong() }
-            .filter { tx -> max == null || tx.amountMinor <= max.toLong() }
+            .filter { tx -> minMinor == null || tx.amountMinor >= minMinor }
+            .filter { tx -> maxMinor == null || tx.amountMinor <= maxMinor }
             .sortedByDescending { it.dateEpochDay }
             .take(limit)
             .map { tx ->
                 JSONObject()
                     .put("date", LocalDate.ofEpochDay(tx.dateEpochDay).toString())
                     .put("type", if (tx.type == TxType.EXPENSE.name) "dépense" else "revenu")
-                    .put("amount", tx.amountMinor)
+                    .put("amount", toMainUnits(tx.amountMinor))
                     .put("category", cats[tx.categoryId]?.name ?: "Inconnue")
                     .put("note", tx.note)
             }
             .toList()
         return JSONObject()
+            .put("currency", currency.code)
             .put("count", rows.size)
             .put("results", JSONArray(rows))
     }
 
     private suspend fun listCategories(): JSONObject {
-        val rows = categories.getAll().map {
+        val rows = categories.getAll().filterNot { it.archived }.map {
             JSONObject()
                 .put("name", it.name)
                 .put("type", if (it.type == TxType.EXPENSE.name) "dépense" else "revenu")
@@ -188,15 +203,50 @@ class FinanceTools(
         return JSONObject().put("categories", JSONArray(rows))
     }
 
+    private suspend fun mealPlan(day: Int): JSONObject {
+        val repo = market ?: return JSONObject().put("error", "Module menus indisponible")
+        val dayNames = listOf("", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
+        val meals = repo.getMeals()
+            .filter { day == 0 || it.dayOfWeek == day }
+            .map { m ->
+                JSONObject()
+                    .put("day", dayNames.getOrElse(m.dayOfWeek) { m.dayOfWeek.toString() })
+                    .put("slot", m.slot)
+                    .put("title", m.title)
+                    .put("note", m.note)
+            }
+        return JSONObject().put("meals", JSONArray(meals))
+    }
+
+    private suspend fun groceryList(onlyUnchecked: Boolean): JSONObject {
+        val repo = market ?: return JSONObject().put("error", "Module courses indisponible")
+        val items = repo.getGroceries().filter { !onlyUnchecked || !it.checked }
+        val totalEstimated = items.sumOf { it.estimatedTotalMinor }
+        val rows = items.map { g ->
+            JSONObject()
+                .put("aisle", g.aisle)
+                .put("name", g.name)
+                .put("quantity", g.quantityLabel)
+                .put("estimated", toMainUnits(g.estimatedTotalMinor))
+                .put("checked", g.checked)
+        }
+        return JSONObject()
+            .put("currency", currency.code)
+            .put("count", rows.size)
+            .put("total_estimated", toMainUnits(totalEstimated))
+            .put("items", JSONArray(rows))
+    }
+
     private suspend fun propose(args: JSONObject): JSONObject {
         val amount = args.optDouble("amount", 0.0)
-        if (amount <= 0) return JSONObject().put("error", "Montant invalide")
+        val amountMinor = unitsToMinor(amount, currency)
+        if (amount <= 0 || amountMinor <= 0) return JSONObject().put("error", "Montant invalide")
         val type = when (args.optString("type", "expense").lowercase()) {
             "income", "revenu" -> TxType.INCOME
             else -> TxType.EXPENSE
         }
         val categoryName = args.optString("category", "").trim()
-        val all = categories.getAll().filter { it.type == type.name }
+        val all = categories.getAll().filter { !it.archived && it.type == type.name }
         val category: CategoryEntity? = all.firstOrNull { it.name.equals(categoryName, ignoreCase = true) }
             ?: all.firstOrNull { it.name.contains(categoryName, ignoreCase = true) }
             ?: all.firstOrNull { categoryName.contains(it.name, ignoreCase = true) }
@@ -210,7 +260,7 @@ class FinanceTools(
             ?: today
         val proposal = TransactionProposal(
             id = UUID.randomUUID().toString(),
-            amountMinor = amount.toLong(),
+            amountMinor = amountMinor,
             type = type,
             categoryId = category.id,
             categoryName = category.name,
@@ -221,7 +271,8 @@ class FinanceTools(
         return JSONObject()
             .put("status", "proposition_enregistree")
             .put("proposal_id", proposal.id)
-            .put("amount", proposal.amountMinor)
+            .put("amount", toMainUnits(proposal.amountMinor))
+            .put("currency", currency.code)
             .put("type", proposal.type.name)
             .put("category", proposal.categoryName)
             .put("date", proposal.date.toString())
@@ -290,8 +341,8 @@ fun financeToolDefinitions(): JSONArray {
                     .put("category", JSONObject().put("type", "string").put("description", "Nom de catégorie"))
                     .put("from", JSONObject().put("type", "string").put("description", "Date de début AAAA-MM-JJ"))
                     .put("to", JSONObject().put("type", "string").put("description", "Date de fin AAAA-MM-JJ"))
-                    .put("min_amount", JSONObject().put("type", "number").put("description", "Montant minimum en ariary"))
-                    .put("max_amount", JSONObject().put("type", "number").put("description", "Montant maximum en ariary"))
+                    .put("min_amount", JSONObject().put("type", "number").put("description", "Montant minimum dans la devise du foyer"))
+                    .put("max_amount", JSONObject().put("type", "number").put("description", "Montant maximum dans la devise du foyer"))
                     .put("limit", JSONObject().put("type", "integer").put("description", "Nombre maximum de résultats")),
                 JSONArray(),
             ),
@@ -302,11 +353,29 @@ fun financeToolDefinitions(): JSONArray {
                 JSONArray(),
             ),
             tool(
+                "get_meal_plan",
+                "Consulte le menu familial de la semaine (1 = Lundi .. 7 = Dimanche, 0 = toute la semaine).",
+                JSONObject().put(
+                    "day",
+                    JSONObject().put("type", "integer").put("description", "Jour (1=Lundi..7=Dimanche, 0=toute la semaine)"),
+                ),
+                JSONArray(),
+            ),
+            tool(
+                "get_grocery_list",
+                "Consulte la liste des courses et le budget estimé par article.",
+                JSONObject().put(
+                    "only_unchecked",
+                    JSONObject().put("type", "boolean").put("description", "Vrai pour ne lister que les articles non cochés"),
+                ),
+                JSONArray(),
+            ),
+            tool(
                 "propose_transaction",
                 "Prépare une transaction (dépense ou revenu) que l'utilisateur devra confirmer. " +
                     "À utiliser seulement quand l'utilisateur demande d'enregistrer une dépense ou un revenu.",
                 JSONObject()
-                    .put("amount", JSONObject().put("type", "number").put("description", "Montant en ariary"))
+                    .put("amount", JSONObject().put("type", "number").put("description", "Montant dans la devise du foyer"))
                     .put("type", JSONObject().put("type", "string").put("enum", JSONArray(listOf("expense", "income"))))
                     .put("category", JSONObject().put("type", "string").put("description", "Nom exact d'une catégorie"))
                     .put("date", JSONObject().put("type", "string").put("description", "Date AAAA-MM-JJ (vide = aujourd'hui)"))

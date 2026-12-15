@@ -91,6 +91,8 @@ class UpdateChecker(private val context: Context) {
             onProgress(100)
             return@withContext file
         }
+        val tempFile = File(dir, "Bazary-${info.versionName}.apk.tmp")
+        if (tempFile.exists()) tempFile.delete()
         val request = Request.Builder().url(info.apkUrl).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
@@ -99,7 +101,7 @@ class UpdateChecker(private val context: Context) {
             val body = response.body ?: throw IllegalStateException("téléchargement impossible")
             val total = body.contentLength()
             body.byteStream().use { input ->
-                file.outputStream().use { output ->
+                tempFile.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var done = 0L
                     while (true) {
@@ -111,6 +113,11 @@ class UpdateChecker(private val context: Context) {
                     }
                 }
             }
+        }
+        if (file.exists()) file.delete()
+        if (!tempFile.renameTo(file)) {
+            tempFile.copyTo(file, overwrite = true)
+            tempFile.delete()
         }
         file
     }

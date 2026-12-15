@@ -121,3 +121,45 @@ interface ChatDao {
     @Query("DELETE FROM chat_messages")
     suspend fun clear()
 }
+
+@Dao
+interface MealPlanDao {
+    @Query("SELECT * FROM meal_plans ORDER BY dayOfWeek ASC")
+    fun observeAll(): Flow<List<MealPlanEntity>>
+
+    @Query("SELECT * FROM meal_plans ORDER BY dayOfWeek ASC")
+    suspend fun getAll(): List<MealPlanEntity>
+
+    @Query("SELECT COUNT(*) FROM meal_plans")
+    suspend fun count(): Int
+
+    @Upsert
+    suspend fun upsert(meal: MealPlanEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(meals: List<MealPlanEntity>)
+
+    @Query("DELETE FROM meal_plans WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
+interface GroceryDao {
+    @Query("SELECT * FROM grocery_items ORDER BY sortOrder ASC, name ASC")
+    fun observeAll(): Flow<List<GroceryItemEntity>>
+
+    @Query("SELECT * FROM grocery_items ORDER BY sortOrder ASC, name ASC")
+    suspend fun getAll(): List<GroceryItemEntity>
+
+    @Query("SELECT COUNT(*) FROM grocery_items")
+    suspend fun count(): Int
+
+    @Upsert
+    suspend fun upsert(item: GroceryItemEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(items: List<GroceryItemEntity>)
+
+    @Query("DELETE FROM grocery_items WHERE id = :id")
+    suspend fun deleteById(id: String)
+}

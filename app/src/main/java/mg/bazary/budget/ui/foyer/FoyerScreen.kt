@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -315,6 +316,7 @@ private fun DiscussionPane() {
     val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
     var showNameDialog by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
     var summaryOpen by rememberSaveable { mutableStateOf(false) }
     var pendingText by remember { mutableStateOf<String?>(null) }
 
@@ -378,24 +380,28 @@ private fun DiscussionPane() {
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 8.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AssistChip(
-                    onClick = { showNameDialog = true },
-                    label = {
-                        Text(
-                            state.myName.ifBlank { "Choisir mon nom" },
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Filled.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-                Spacer(modifier = Modifier.weight(1f))
+                Box(modifier = Modifier.weight(1f)) {
+                    AssistChip(
+                        onClick = { showNameDialog = true },
+                        label = {
+                            Text(
+                                state.myName.ifBlank { "Choisir mon nom" },
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
                 AssistChip(
                     onClick = { summaryOpen = true },
                     label = {
@@ -406,6 +412,8 @@ private fun DiscussionPane() {
                                 "Résumé IA"
                             },
                             style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     },
                     leadingIcon = {
@@ -424,7 +432,7 @@ private fun DiscussionPane() {
                     },
                 )
                 if (state.messages.isNotEmpty()) {
-                    IconButton(onClick = viewModel::clearChat) {
+                    IconButton(onClick = { showClearDialog = true }) {
                         Icon(
                             Icons.Filled.DeleteSweep,
                             contentDescription = "Vider la discussion",
@@ -533,6 +541,29 @@ private fun DiscussionPane() {
                 onClose = { summaryOpen = false },
             )
         }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("Vider la discussion ?") },
+            text = {
+                Text("Tous les messages du foyer seront supprimés pour l'ensemble des appareils connectés.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        viewModel.clearChat()
+                    },
+                ) {
+                    Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) { Text("Annuler") }
+            },
+        )
     }
 
     if (showNameDialog) {

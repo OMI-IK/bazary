@@ -7,6 +7,10 @@ import mg.bazary.budget.data.db.CategoryDao
 import mg.bazary.budget.data.db.CategoryEntity
 import mg.bazary.budget.data.db.ChatDao
 import mg.bazary.budget.data.db.ChatMessageEntity
+import mg.bazary.budget.data.db.GroceryDao
+import mg.bazary.budget.data.db.GroceryItemEntity
+import mg.bazary.budget.data.db.MealPlanDao
+import mg.bazary.budget.data.db.MealPlanEntity
 import mg.bazary.budget.data.db.RecurringDao
 import mg.bazary.budget.data.db.RecurringEntity
 import mg.bazary.budget.data.db.TransactionDao
@@ -211,4 +215,120 @@ class ChatRepository(private val dao: ChatDao) {
     suspend fun delete(id: String) = dao.deleteById(id)
 
     suspend fun clear() = dao.clear()
+}
+
+class MarketRepository(
+    private val mealDao: MealPlanDao,
+    private val groceryDao: GroceryDao,
+    private val transactionDao: TransactionDao,
+    private val categoryDao: CategoryDao,
+) {
+    fun observeMeals(): Flow<List<MealPlanEntity>> = mealDao.observeAll()
+
+    suspend fun getMeals(): List<MealPlanEntity> = mealDao.getAll()
+
+    suspend fun mealCount(): Int = mealDao.count()
+
+    suspend fun insertDefaultMeals(meals: List<MealPlanEntity>) = mealDao.insertAll(meals)
+
+    suspend fun saveMeal(dayOfWeek: Int, slot: String, title: String, note: String) {
+        mealDao.upsert(
+            MealPlanEntity(
+                id = "meal_${dayOfWeek}_${slot}",
+                dayOfWeek = dayOfWeek,
+                slot = slot,
+                title = title.trim(),
+                note = note.trim(),
+            ),
+        )
+    }
+
+    fun observeGroceries(): Flow<List<GroceryItemEntity>> = groceryDao.observeAll()
+
+    suspend fun getGroceries(): List<GroceryItemEntity> = groceryDao.getAll()
+
+    suspend fun groceryCount(): Int = groceryDao.count()
+
+    suspend fun insertDefaultGroceries(items: List<GroceryItemEntity>) = groceryDao.insertAll(items)
+
+    suspend fun toggleChecked(item: GroceryItemEntity) {
+        groceryDao.upsert(item.copy(checked = !item.checked))
+    }
+
+    suspend fun saveGrocery(
+        id: String? = null,
+        aisle: String,
+        name: String,
+        quantityLabel: String,
+        perMealLabel: String = "",
+        unitPriceMinor: Long = 0L,
+        estimatedTotalMinor: Long = 0L,
+        actualTotalMinor: Long = 0L,
+        checked: Boolean = false,
+        note: String = "",
+    ) {
+        val existing = id?.let { target -> groceryDao.getAll().firstOrNull { it.id == target } }
+        val maxOrder = groceryDao.getAll().maxOfOrNull { it.sortOrder } ?: 0
+        groceryDao.upsert(
+            GroceryItemEntity(
+                id = id ?: UUID.randomUUID().toString(),
+                aisle = aisle.trim().ifEmpty { "Produits divers" },
+                name = name.trim(),
+                quantityLabel = quantityLabel.trim(),
+                perMealLabel = perMealLabel.trim(),
+                unitPriceMinor = unitPriceMinor,
+                estimatedTotalMinor = estimatedTotalMinor,
+                actualTotalMinor = actualTotalMinor,
+                checked = existing?.checked ?: checked,
+                note = note.trim(),
+                sortOrder = existing?.sortOrder ?: (maxOrder + 1),
+            ),
+        )
+    }
+
+    suspend fun deleteGrocery(id: String) = groceryDao.deleteById(id)
+
+    suspend fun resetChecked() {
+        groceryDao.getAll()
+            .filter { it.checked || it.actualTotalMinor > 0L }
+            .forEach { groceryDao.upsert(it.copy(checked = false, actualTotalMinor = 0L)) }
+    }
+
+    /**
+     * Enregistre les articles cochés comme une dépense dans la catégorie Alimentation
+     * (ou la première catégorie de dépense disponible), puis décoche les articles.
+     */
+    suspend fun recordCheckedAsExpense(today: LocalDate = LocalDate.now()): Long {
+        val checkedItems = groceryDao.getAll().filter { it.checked }
+        if (checkedItems.isEmpty()) return 0L
+        val totalMinor = checkedItems.sumOf { item ->
+            if (item.actualTotalMinor > 0L) item.actualTotalMinor else item.estimatedTotalMinor
+        }
+        if (totalMinor <= 0L) return 0L
+
+        val categories = categoryDao.getAll().filter { !it.archived && it.type == TxType.EXPENSE.name }
+        val foodCategory = categories.firstOrNull { it.id == "cat_alimentation" }
+            ?: categories.firstOrNull { it.name.contains("Alimentation", ignoreCase = true) }
+            ?: categories.firstOrNull()
+            ?: return 0L
+
+        val now = System.currentTimeMillis()
+        val summaryNote = "Courses marché (${checkedItems.size} articles)"
+        transactionDao.upsert(
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                amountMinor = totalMinor,
+                type = TxType.EXPENSE.name,
+                categoryId = foodCategory.id,
+                note = summaryNote,
+                dateEpochDay = today.toEpochDay(),
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        checkedItems.forEach { item ->
+            groceryDao.upsert(item.copy(checked = false))
+        }
+        return totalMinor
+    }
 }

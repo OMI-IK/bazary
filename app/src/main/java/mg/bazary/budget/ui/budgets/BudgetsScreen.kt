@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -136,7 +137,10 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun BudgetsScreen(onOpenRecurring: () -> Unit) {
+fun BudgetsScreen(
+    onOpenRecurring: () -> Unit,
+    onOpenMarket: () -> Unit,
+) {
     val viewModel = bazaryViewModel { BudgetsViewModel(it) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editingRow by remember { mutableStateOf<BudgetRowState?>(null) }
@@ -189,6 +193,31 @@ fun BudgetsScreen(onOpenRecurring: () -> Unit) {
                         Text("Dépenses récurrentes", style = MaterialTheme.typography.bodyLarge)
                         Text(
                             "Loyer, abonnements, factures",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                }
+            }
+        }
+        item {
+            OutlinedCard(
+                onClick = onOpenMarket,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.ShoppingCart, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Marché & Menus", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Menu de la semaine, courses, prévisionnel",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

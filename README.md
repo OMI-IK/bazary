@@ -12,11 +12,16 @@ Montants en **ariary (Ar)**, interface en français.
 - Budgets mensuels par catégorie avec barres de progression et alerte de dépassement
 - Reprise automatique des budgets du mois précédent
 - Dépenses récurrentes (loyer, abonnements, factures) générées automatiquement
+- **Marché & Menus** (Budgets → *Marché & Menus*) :
+  - menu familial hebdomadaire (Lundi → Dimanche, 5 adultes + 3 enfants) éditable
+  - liste des courses par rayon avec cases à cocher, quantités et prix estimés/réels
+  - validation directe du panier coché en dépense *Alimentation*
+  - budget prévisionnel hebdomadaire par rayon
 - Rapports : camembert par catégorie et évolution sur 6 mois
-- **Chat** (onglet ex-Foyer) : discussion entre les membres, avec un résumé
+- **Chat** (onglet ex-Foyer) : discussion entre les membres (avec confirmation avant suppression), avec un résumé
   automatique par l'IA (décisions, montants évoqués, tâches) affiché dans un
   **casier latéral**
-- Assistant IA (Groq) : questions sur les données, propositions de transaction à valider
+- Assistant IA (Groq) : questions sur les données, le menu et les courses, propositions de transaction à valider (multi-devises)
 - Export CSV partageable vers Excel / Drive / mail
 - Devise réglable (MGA, EUR, USD), thème clair/sombre
 - **Connexion Google obligatoire** au lancement (vrai logo + bouton Google
@@ -400,11 +405,18 @@ app/src/main/java/mg/bazary/budget/
   « Résumé IA » (avec compteur de nouveaux messages) ouvre un casier latéral
   avec le résumé, son état et le bouton « Résumer maintenant ».
 - [x] **Mise à jour hors Play Store** : mise à jour **intégrée à Bazary**
-  (vérification GitHub, téléchargement, installeur) depuis la 0.3.4, testée de
+  (vérification GitHub, téléchargement atomique, installeur) depuis la 0.3.4, testée de
   bout en bout sur le téléphone (0.3.4 → 0.3.5). Obtainium reste une
   alternative facultative. La signature release est câblée
   (`tools\make_keystore.ps1`, `build-release.bat`) : restent à lancer le script
   et à déclarer l'empreinte release dans Firebase.
+- [x] **Fiabilisation & UI (0.3.6)** :
+  - synchronisation Firestore non bloquante hors ligne avec gestion d'erreurs dans `SyncRepository` ;
+  - identifiants déterministes des catégories par défaut (`SeedData`) ;
+  - confirmation avant de vider la discussion du foyer ;
+  - prise en charge des devises (`MGA`, `EUR`, `USD`) dans les outils de l'Assistant IA ;
+  - harmonisation de la palette crème/sable Material 3 (`surfaceContainer*`), onglet « Journal » sur 1 ligne, puce « Résumé IA » non tronquée.
+- [x] **Marché & Menus** : menu familial de la semaine (5 adultes + 3 enfants), liste de courses par rayon synchronisée, budget prévisionnel et enregistrement direct en dépense *Alimentation*.
 
 ## Prochaines étapes
 
