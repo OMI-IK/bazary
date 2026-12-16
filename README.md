@@ -132,8 +132,8 @@ Le build local doit porter le **même numéro que le futur tag** :
 
 1. Incrémenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
    Formule du code : `major × 10000 + minor × 100 + patch`
-   (ex. `0.3.10` → `310`). La dernière release publiée est `v0.3.9` ;
-   le build local courant est `0.3.10`.
+   (ex. `0.3.10` → `310`). La dernière release publiée est **`v0.3.10`** ;
+   le prochain build doit donc être au minimum `0.3.11` (`311`).
 2. Lancer `build-release.bat`, ou directement :
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release-local.ps1`.
    Le script compile la release, lit la version dans Gradle et met à jour
@@ -145,6 +145,10 @@ Le build local doit porter le **même numéro que le futur tag** :
    le confondre avec la release. Les anciens APK versionnés peuvent rester à
    la racine comme archive ; seul `Bazary-latest.apk` doit toujours pointer
    sur la dernière version.
+5. Une fois la release GitHub publiée, remplacer `Bazary-<version>.apk` et
+   `Bazary-latest.apk` locaux par les APK **téléchargés depuis la release** :
+   ils portent alors le même SHA-256 que la version diffusée, et le dossier
+   local ne peut plus induire en erreur.
 
 À savoir :
 
