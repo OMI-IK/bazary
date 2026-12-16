@@ -500,6 +500,21 @@ app/src/main/java/mg/bazary/budget/
 
 ## Prochaines étapes
 
+- [ ] **Sécurité — clé Groq exposée** : `GROQ_API_KEY` est compilée dans
+  `BuildConfig` et se retrouve donc dans l'APK publié sur GitHub (vérifié dans
+  `Bazary-0.3.10.apk` : `gsk_…` présent dans les `.dex`). Le dépôt et les
+  releases étant publics, la clé est extractible par n'importe qui — d'autant
+  que la 0.3.9 et les versions antérieures ont déjà été diffusées.
+  À faire, par ordre de robustesse :
+  1. régénérer la clé sur <https://console.groq.com> et n'utiliser l'ancienne
+     que pour les tests locaux ;
+  2. à terme, déplacer l'appel Groq derrière un petit proxy (Cloudflare Worker
+     ou équivalent) qui garde la clé côté serveur : l'APK ne contient plus
+     qu'une URL ;
+  3. en attendant, surveiller la consommation du compte Groq.
+  Rappel : la clé vient de `local.properties` (non versionné) ; ne jamais
+  l'écrire dans un fichier suivi, ni publier un APK « démo » sans l'avoir
+  vidée.
 - [ ] Restreindre les règles Firestore aux comptes Google de la famille
 - [ ] Synchroniser aussi les réglages du foyer et le résumé IA
 - [ ] Import des notifications bancaires et SMS
