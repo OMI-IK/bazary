@@ -31,7 +31,7 @@ import java.io.File
  * et ouvre l'installeur Android. Ne dépend ni du Play Store ni d'Obtainium.
  */
 @Composable
-fun UpdatePrompt() {
+fun UpdatePrompt(updateRequest: Int = 0) {
     val context = LocalContext.current
     val checker = remember { UpdateChecker(context) }
     val scope = rememberCoroutineScope()
@@ -42,8 +42,10 @@ fun UpdatePrompt() {
     var apk by remember { mutableStateOf<File?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        val latest = checker.check() ?: return@LaunchedEffect
+    LaunchedEffect(updateRequest) {
+        // updateRequest > 0 : on vient d'une notification, on force la vérification
+        // malgré la limite de 12 h.
+        val latest = checker.check(force = updateRequest > 0) ?: return@LaunchedEffect
         if (checker.shouldPrompt(latest)) info = latest
     }
 

@@ -5,6 +5,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import mg.bazary.budget.data.rates.RatesRefreshWorker
+import mg.bazary.budget.data.update.UpdateCheckWorker
+import mg.bazary.budget.data.update.UpdateNotifier
+import mg.bazary.budget.notifications.ChatNotifier
+import mg.bazary.budget.notifications.ChatSyncWorker
 
 class BazaryApp : Application() {
 
@@ -16,12 +21,25 @@ class BazaryApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        ChatNotifier.createChannel(this)
+        UpdateNotifier.createChannel(this)
+        ChatSyncWorker.schedule(this)
+        RatesRefreshWorker.schedule(this)
+        UpdateCheckWorker.schedule(this)
         if (container.authRepository.isSignedIn()) {
             container.syncRepository.start()
         }
         appScope.launch {
             container.seedIfNeeded()
             container.generateRecurring()
+            container.settingsRepository.initChatCursorsIfNeeded()
+            // Taux du jour (ariary / euro / dollar) : silencieux hors ligne.
+            launch { container.exchangeRateService.refreshIfStale() }
+            // Notification en temps réel tant que l'application tourne ;
+            // le worker prend le relais une fois le processus tué.
+            container.chatRepository.observeAll().collect { messages ->
+                ChatNotifier.sync(this@BazaryApp, container.settingsRepository, messages)
+            }
         }
     }
 }

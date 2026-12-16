@@ -75,6 +75,10 @@ import mg.bazary.budget.data.prefs.AppSettings
 import mg.bazary.budget.ui.auth.GoogleSignInButton
 import mg.bazary.budget.ui.bazaryViewModel
 import mg.bazary.budget.ui.components.PageHeader
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -141,6 +145,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { settingsRepository.setAssistantEnabled(enabled) }
     }
 
+    fun setWebSearchEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWebSearchEnabled(enabled) }
+    }
+
     fun saveGroqKey(key: String) {
         viewModelScope.launch {
             settingsRepository.setGroqApiKey(key)
@@ -152,6 +160,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             settingsRepository.setGroqModel(model.ifBlank { "openai/gpt-oss-120b" })
             _message.value = "Modèle enregistré."
+        }
+    }
+
+    fun refreshRates() {
+        viewModelScope.launch {
+            val ok = container.exchangeRateService.refresh()
+            _message.value =
+                if (ok) "Taux de change actualisés." else "Impossible de récupérer les taux (connexion ?)."
         }
     }
 
@@ -279,6 +295,26 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("Taux du jour", style = MaterialTheme.typography.bodyLarge)
+            if (settings.rateEurMga > 0) {
+                Text(
+                    "1 € = ${formatRate(settings.rateEurMga)} Ar · 1 $ = ${formatRate(settings.rateUsdMga)} Ar",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Mis à jour le ${formatRateDate(settings.ratesUpdatedAt)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    "Pas encore de taux enregistré : ils seront récupérés automatiquement.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = viewModel::refreshRates) { Text("Actualiser les taux") }
         }
 
         SettingsSection(title = "Assistant IA") {
@@ -292,6 +328,18 @@ fun SettingsScreen(
                     )
                 }
                 Switch(checked = settings.assistantEnabled, onCheckedChange = viewModel::setAssistantEnabled)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Recherche web", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Laisse l'IA vérifier une info récente ou externe (prix, actualité). Inclus dans l'abonnement Groq.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = settings.webSearchEnabled, onCheckedChange = viewModel::setWebSearchEnabled)
             }
             Spacer(modifier = Modifier.height(12.dp))
             DisclosureRow(
@@ -635,3 +683,11 @@ private fun playServicesLabel(code: Int): String = when (code) {
     ConnectionResult.SERVICE_INVALID -> "incompatible avec cette app"
     else -> "état inconnu"
 }
+
+private fun formatRate(value: Double): String =
+    String.format(Locale.FRANCE, "%,.0f", value)
+
+private fun formatRateDate(epochMs: Long): String =
+    Instant.ofEpochMilli(epochMs)
+        .atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))

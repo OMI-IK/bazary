@@ -1,9 +1,14 @@
 package mg.bazary.budget
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
 import mg.bazary.budget.ui.BazaryRoot
 import mg.bazary.budget.ui.auth.SignInGate
 import mg.bazary.budget.ui.splash.SplashVideo
@@ -20,8 +26,21 @@ import mg.bazary.budget.ui.theme.BazaryTheme
 import mg.bazary.budget.ui.update.UpdatePrompt
 
 class MainActivity : ComponentActivity() {
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /** Vrai quand l'utilisateur a tapé une notification de chat. */
+    private var openChat by mutableStateOf(false)
+
+    /** Incrémenté à chaque notification de mise à jour tapée : force la vérification. */
+    private var updateRequest by mutableStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openChat = intent?.getBooleanExtra(EXTRA_OPEN_CHAT, false) == true
+        if (intent?.getBooleanExtra(EXTRA_CHECK_UPDATE, false) == true) updateRequest++
+        askNotificationPermission()
         val coldStart = savedInstanceState == null
         enableEdgeToEdge()
         setContent {
@@ -34,13 +53,45 @@ class MainActivity : ComponentActivity() {
                         .background(Color(0xFFECC641)),
                 ) {
                     if (splashDone) {
-                        SignInGate { BazaryRoot() }
-                        UpdatePrompt()
+                        SignInGate {
+                            BazaryRoot(
+                                openChatSignal = openChat,
+                                onOpenChatHandled = { openChat = false },
+                            )
+                        }
+                        UpdatePrompt(updateRequest = updateRequest)
                     } else {
                         SplashVideo(onFinished = { splashDone = true })
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_CHAT, false)) {
+            openChat = true
+        }
+        if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
+            updateRequest++
+        }
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_CHAT = "open_chat"
+        const val EXTRA_CHECK_UPDATE = "check_update"
     }
 }

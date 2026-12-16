@@ -27,6 +27,12 @@ data class AppSettings(
     val myName: String = "",
     val chatSummary: String = "",
     val chatSummaryUpTo: Long = 0L,
+    val webSearchEnabled: Boolean = true,
+    val chatLastReadAt: Long = 0L,
+    val chatLastNotifiedAt: Long = 0L,
+    val rateEurMga: Double = 0.0,
+    val rateUsdMga: Double = 0.0,
+    val ratesUpdatedAt: Long = 0L,
 ) {
     val currency: CurrencyInfo get() = currencyFor(currencyCode)
 }
@@ -43,6 +49,13 @@ class SettingsRepository(private val context: Context) {
         val MY_NAME = stringPreferencesKey("my_member_name")
         val CHAT_SUMMARY = stringPreferencesKey("chat_summary")
         val CHAT_SUMMARY_UPTO = longPreferencesKey("chat_summary_upto")
+        val WEB_SEARCH = booleanPreferencesKey("web_search_enabled")
+        val CHAT_LAST_READ = longPreferencesKey("chat_last_read_at")
+        val CHAT_LAST_NOTIFIED = longPreferencesKey("chat_last_notified_at")
+        val CHAT_CURSORS_READY = booleanPreferencesKey("chat_cursors_ready")
+        val RATE_EUR_MGA = stringPreferencesKey("rate_eur_mga")
+        val RATE_USD_MGA = stringPreferencesKey("rate_usd_mga")
+        val RATES_UPDATED_AT = longPreferencesKey("rates_updated_at")
     }
 
     val settings: Flow<AppSettings> = context.bazaryDataStore.data.map { prefs ->
@@ -59,6 +72,12 @@ class SettingsRepository(private val context: Context) {
             myName = prefs[Keys.MY_NAME].orEmpty(),
             chatSummary = prefs[Keys.CHAT_SUMMARY].orEmpty(),
             chatSummaryUpTo = prefs[Keys.CHAT_SUMMARY_UPTO] ?: 0L,
+            webSearchEnabled = prefs[Keys.WEB_SEARCH] ?: true,
+            chatLastReadAt = prefs[Keys.CHAT_LAST_READ] ?: 0L,
+            chatLastNotifiedAt = prefs[Keys.CHAT_LAST_NOTIFIED] ?: 0L,
+            rateEurMga = prefs[Keys.RATE_EUR_MGA]?.toDoubleOrNull() ?: 0.0,
+            rateUsdMga = prefs[Keys.RATE_USD_MGA]?.toDoubleOrNull() ?: 0.0,
+            ratesUpdatedAt = prefs[Keys.RATES_UPDATED_AT] ?: 0L,
         )
     }
 
@@ -96,6 +115,42 @@ class SettingsRepository(private val context: Context) {
         it[Keys.CHAT_SUMMARY] = ""
         it[Keys.CHAT_SUMMARY_UPTO] = 0L
     }
+
+    suspend fun setWebSearchEnabled(enabled: Boolean) =
+        context.bazaryDataStore.edit { it[Keys.WEB_SEARCH] = enabled }
+
+    suspend fun setChatLastReadAt(at: Long) = context.bazaryDataStore.edit {
+        if (at > (it[Keys.CHAT_LAST_READ] ?: 0L)) it[Keys.CHAT_LAST_READ] = at
+    }
+
+    suspend fun setChatLastNotifiedAt(at: Long) = context.bazaryDataStore.edit {
+        if (at > (it[Keys.CHAT_LAST_NOTIFIED] ?: 0L)) it[Keys.CHAT_LAST_NOTIFIED] = at
+    }
+
+    suspend fun chatCursors(): Pair<Long, Long> {
+        val prefs = context.bazaryDataStore.data.first()
+        return (prefs[Keys.CHAT_LAST_READ] ?: 0L) to (prefs[Keys.CHAT_LAST_NOTIFIED] ?: 0L)
+    }
+
+    /**
+     * Au premier lancement, cale les curseurs sur l'instant présent :
+     * l'historique déjà présent ne déclenche ni notification ni badge.
+     */
+    suspend fun initChatCursorsIfNeeded() = context.bazaryDataStore.edit { prefs ->
+        if (prefs[Keys.CHAT_CURSORS_READY] != true) {
+            val now = System.currentTimeMillis()
+            prefs[Keys.CHAT_LAST_READ] = now
+            prefs[Keys.CHAT_LAST_NOTIFIED] = now
+            prefs[Keys.CHAT_CURSORS_READY] = true
+        }
+    }
+
+    suspend fun setRates(eurMga: Double, usdMga: Double, at: Long) =
+        context.bazaryDataStore.edit { prefs ->
+            prefs[Keys.RATE_EUR_MGA] = eurMga.toString()
+            prefs[Keys.RATE_USD_MGA] = usdMga.toString()
+            prefs[Keys.RATES_UPDATED_AT] = at
+        }
 
     suspend fun current(): AppSettings = settings.first()
 }

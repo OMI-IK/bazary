@@ -28,11 +28,23 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import mg.bazary.budget.R
+import java.time.LocalDate
 
 private val SplashGold = Color(0xFFECC641)
 
 /**
- * Splash vidéo plein écran, muet. Se termine à la fin de la vidéo,
+ * Splash de Noël affiché du 1er décembre au 6 janvier inclus,
+ * sinon le splash habituel.
+ */
+private fun splashResource(today: LocalDate = LocalDate.now()): Int {
+    val month = today.monthValue
+    val day = today.dayOfMonth
+    val holidaySeason = (month == 12 && day >= 1) || (month == 1 && day <= 6)
+    return if (holidaySeason) R.raw.bazary_splash_noel else R.raw.bazary_splash
+}
+
+/**
+ * Splash vidéo plein écran, avec son. Se termine à la fin de la vidéo,
  * au premier tap, ou après un délai de secours.
  */
 @Composable
@@ -69,9 +81,9 @@ fun SplashVideo(onFinished: () -> Unit) {
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(
-                MediaItem.fromUri("android.resource://${context.packageName}/${R.raw.bazary_splash}"),
+                MediaItem.fromUri("android.resource://${context.packageName}/${splashResource()}"),
             )
-            volume = 0f
+            volume = 1f
             repeatMode = Player.REPEAT_MODE_OFF
             playWhenReady = true
             prepare()

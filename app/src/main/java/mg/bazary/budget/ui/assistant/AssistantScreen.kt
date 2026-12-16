@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,7 @@ import mg.bazary.budget.core.formatMoney
 import mg.bazary.budget.core.shortLabelFr
 import mg.bazary.budget.data.prefs.AppSettings
 import mg.bazary.budget.ui.bazaryViewModel
+import mg.bazary.budget.ui.components.MarkdownText
 import mg.bazary.budget.ui.components.PageHeader
 import java.io.IOException
 import java.net.UnknownHostException
@@ -97,6 +100,20 @@ class AssistantViewModel(
     private val settings = container.settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
     private val engine = AssistantEngine(container)
+    private val historyRepository = container.assistantHistoryRepository
+
+    init {
+        // Recharge la conversation précédente : elle survit au redémarrage.
+        viewModelScope.launch {
+            messages.value = historyRepository.load()
+        }
+    }
+
+    /** Met à jour l'affichage puis sauvegarde l'historique sur l'appareil. */
+    private fun updateMessages(transform: (List<AssistantMessage>) -> List<AssistantMessage>) {
+        messages.update(transform)
+        viewModelScope.launch { historyRepository.save(messages.value) }
+    }
 
     val state: StateFlow<AssistantUiState> = combine(messages, loading, settings) { msgs, isLoading, prefs ->
         AssistantUiState(
@@ -113,7 +130,7 @@ class AssistantViewModel(
         if (trimmed.isEmpty() || loading.value) return
         val prefs = settings.value
         if (prefs.groqApiKey.isBlank()) {
-            messages.update {
+            updateMessages {
                 it + AssistantMessage(
                     fromUser = false,
                     text = "Ajoute d'abord ta clé API Groq dans les réglages pour discuter avec l'assistant.",
@@ -123,7 +140,7 @@ class AssistantViewModel(
             return
         }
         val history = messages.value.filter { !it.isError }.map { ChatTurn(it.fromUser, it.text) }
-        messages.update { it + AssistantMessage(fromUser = true, text = trimmed) }
+        updateMessages { it + AssistantMessage(fromUser = true, text = trimmed) }
         loading.value = true
         viewModelScope.launch {
             try {
@@ -132,8 +149,9 @@ class AssistantViewModel(
                     model = prefs.groqModel,
                     history = history,
                     userText = trimmed,
+                    webSearchEnabled = prefs.webSearchEnabled,
                 )
-                messages.update {
+                updateMessages {
                     it + AssistantMessage(
                         fromUser = false,
                         text = reply.text,
@@ -148,13 +166,13 @@ class AssistantViewModel(
                     400 -> "Le modèle a refusé la requête. Essaie de reformuler."
                     else -> "Erreur Groq (${e.code}). Réessaie plus tard."
                 }
-                messages.update { it + AssistantMessage(fromUser = false, text = friendly, isError = true) }
+                updateMessages { it + AssistantMessage(fromUser = false, text = friendly, isError = true) }
             } catch (e: UnknownHostException) {
-                messages.update { it + AssistantMessage(fromUser = false, text = "Pas de connexion Internet.", isError = true) }
+                updateMessages { it + AssistantMessage(fromUser = false, text = "Pas de connexion Internet.", isError = true) }
             } catch (e: IOException) {
-                messages.update { it + AssistantMessage(fromUser = false, text = "Erreur réseau : ${e.message}", isError = true) }
+                updateMessages { it + AssistantMessage(fromUser = false, text = "Erreur réseau : ${e.message}", isError = true) }
             } catch (e: Exception) {
-                messages.update { it + AssistantMessage(fromUser = false, text = "Erreur inattendue : ${e.message}", isError = true) }
+                updateMessages { it + AssistantMessage(fromUser = false, text = "Erreur inattendue : ${e.message}", isError = true) }
             } finally {
                 loading.value = false
             }
@@ -170,7 +188,7 @@ class AssistantViewModel(
                 note = proposal.note,
                 date = proposal.date,
             )
-            messages.update { list ->
+            updateMessages { list ->
                 list.map { message ->
                     if (message.id == messageId) {
                         message.copy(proposals = message.proposals.filterNot { it.id == proposal.id })
@@ -186,7 +204,7 @@ class AssistantViewModel(
     }
 
     fun dismissProposal(messageId: String, proposal: TransactionProposal) {
-        messages.update { list ->
+        updateMessages { list ->
             list.map { message ->
                 if (message.id == messageId) {
                     message.copy(proposals = message.proposals.filterNot { it.id == proposal.id })
@@ -199,17 +217,20 @@ class AssistantViewModel(
 
     fun clear() {
         messages.value = emptyList()
+        viewModelScope.launch { historyRepository.clear() }
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AssistantPane(onOpenSettings: () -> Unit) {
     val viewModel = bazaryViewModel { AssistantViewModel(it) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val imeVisible = WindowInsets.isImeVisible
     var input by remember { mutableStateOf("") }
 
-    LaunchedEffect(state.messages.size, state.loading) {
+    LaunchedEffect(state.messages.size, state.loading, imeVisible) {
         val total = state.messages.size + if (state.loading) 1 else 0
         if (total > 0) {
             listState.animateScrollToItem(total - 1)
@@ -221,32 +242,35 @@ fun AssistantPane(onOpenSettings: () -> Unit) {
             .fillMaxSize()
             .imePadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Assistant IA",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    if (state.hasApiKey) "Pose une question sur votre budget"
-                    else "Clé Groq à configurer",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (state.messages.isNotEmpty()) {
-                IconButton(onClick = viewModel::clear) {
-                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Effacer la conversation")
+        // Sur petit écran, le clavier ouvert masque tout : en-tête retiré pendant la saisie.
+        if (!imeVisible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Assistant IA",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        if (state.hasApiKey) "Pose une question sur votre budget"
+                        else "Clé Groq à configurer",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Filled.Settings, contentDescription = "Réglages")
+                if (state.messages.isNotEmpty()) {
+                    IconButton(onClick = viewModel::clear) {
+                        Icon(Icons.Filled.DeleteSweep, contentDescription = "Effacer la conversation")
+                    }
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Réglages")
+                }
             }
         }
 
@@ -423,15 +447,22 @@ private fun AssistantBubble(
                 )
                 .padding(12.dp),
         ) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = when {
-                    message.isError -> MaterialTheme.colorScheme.onErrorContainer
-                    message.fromUser -> MaterialTheme.colorScheme.onPrimary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+            if (message.fromUser || message.isError) {
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        message.isError -> MaterialTheme.colorScheme.onErrorContainer
+                        else -> MaterialTheme.colorScheme.onPrimary
+                    },
+                )
+            } else {
+                MarkdownText(
+                    markdown = message.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (message.tools.isNotEmpty()) {
             Text(

@@ -10,6 +10,7 @@ import mg.bazary.budget.data.repo.BudgetRepository
 import mg.bazary.budget.data.repo.CategoryRepository
 import mg.bazary.budget.data.repo.MarketRepository
 import mg.bazary.budget.data.repo.TransactionRepository
+import mg.bazary.budget.data.prefs.SettingsRepository
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -37,6 +38,7 @@ class FinanceTools(
     private val market: MarketRepository? = null,
     private val currency: CurrencyInfo = MGA,
     private val today: LocalDate = LocalDate.now(),
+    private val settings: SettingsRepository? = null,
 ) {
     val proposals = mutableListOf<TransactionProposal>()
 
@@ -48,6 +50,7 @@ class FinanceTools(
         "list_categories" -> listCategories()
         "get_meal_plan" -> mealPlan(args.optInt("day", 0))
         "get_grocery_list" -> groceryList(args.optBoolean("only_unchecked", false))
+        "get_exchange_rates" -> exchangeRates()
         "propose_transaction" -> propose(args)
         else -> JSONObject().put("error", "Outil inconnu : $name")
     }
@@ -237,6 +240,24 @@ class FinanceTools(
             .put("items", JSONArray(rows))
     }
 
+    /** Taux du jour enregistrés par ExchangeRateService (mise à jour quotidienne). */
+    private suspend fun exchangeRates(): JSONObject {
+        val repo = settings
+            ?: return JSONObject().put("error", "Taux de change indisponibles")
+        val prefs = repo.current()
+        if (prefs.rateEurMga <= 0) {
+            return JSONObject()
+                .put("error", "Aucun taux enregistré pour l'instant")
+                .put("hint", "Utilise browser_search pour un taux en direct.")
+        }
+        return JSONObject()
+            .put("base", "MGA")
+            .put("eur_to_mga", prefs.rateEurMga)
+            .put("usd_to_mga", prefs.rateUsdMga)
+            .put("updated_at", java.time.Instant.ofEpochMilli(prefs.ratesUpdatedAt).toString())
+            .put("note", "Taux indicatifs du jour (source open.er-api.com).")
+    }
+
     private suspend fun propose(args: JSONObject): JSONObject {
         val amount = args.optDouble("amount", 0.0)
         val amountMinor = unitsToMinor(amount, currency)
@@ -368,6 +389,13 @@ fun financeToolDefinitions(): JSONArray {
                     "only_unchecked",
                     JSONObject().put("type", "boolean").put("description", "Vrai pour ne lister que les articles non cochés"),
                 ),
+                JSONArray(),
+            ),
+            tool(
+                "get_exchange_rates",
+                "Taux de change du jour entre l'ariary (MGA), l'euro (EUR) et le dollar (USD). " +
+                    "À utiliser pour toute conversion ou question sur la devise.",
+                JSONObject(),
                 JSONArray(),
             ),
             tool(

@@ -1,5 +1,7 @@
 package mg.bazary.budget.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -8,16 +10,22 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -26,6 +34,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import mg.bazary.budget.BazaryApp
+import mg.bazary.budget.data.prefs.AppSettings
 import mg.bazary.budget.ui.budgets.BudgetsScreen
 import mg.bazary.budget.ui.foyer.FoyerScreen
 import mg.bazary.budget.ui.home.HomeScreen
@@ -52,17 +62,41 @@ private val tabs = listOf(
 
 private val mainRoutes = tabs.map { it.route }.toSet()
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun BazaryRoot() {
+fun BazaryRoot(
+    openChatSignal: Boolean = false,
+    onOpenChatHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    val context = LocalContext.current
+    val container = remember { (context.applicationContext as BazaryApp).container }
+    val settings by container.settingsRepository.settings
+        .collectAsStateWithLifecycle(initialValue = AppSettings())
+    val chatMessages by container.chatRepository.observeAll()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val unreadChat = chatMessages.count { it.createdAt > settings.chatLastReadAt }
+    val imeVisible = WindowInsets.isImeVisible
+
+    // Tap sur une notification : ouvre directement l'onglet Chat.
+    LaunchedEffect(openChatSignal) {
+        if (openChatSignal) {
+            navController.navigateToTab("foyer")
+            onOpenChatHandled()
+        }
+    }
+
     Scaffold(
         bottomBar = {
-            if (currentRoute in mainRoutes) {
+            // Pendant la saisie dans le chat, la barre d'onglets laisse la place
+            // aux messages sur les petits écrans.
+            if (currentRoute in mainRoutes && !(imeVisible && currentRoute == "foyer")) {
                 BazaryBottomBar(
                     currentRoute = currentRoute,
+                    unreadChat = unreadChat,
                     onSelect = { route -> navController.navigateToTab(route) },
                 )
             }
@@ -131,6 +165,7 @@ fun BazaryRoot() {
 @Composable
 private fun BazaryBottomBar(
     currentRoute: String?,
+    unreadChat: Int,
     onSelect: (String) -> Unit,
 ) {
     NavigationBar {
@@ -138,7 +173,21 @@ private fun BazaryBottomBar(
             NavigationBarItem(
                 selected = currentRoute == tab.route,
                 onClick = { onSelect(tab.route) },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                icon = {
+                    if (tab.route == "foyer" && unreadChat > 0) {
+                        BadgedBox(
+                            badge = {
+                                Badge {
+                                    Text(if (unreadChat > 99) "99+" else unreadChat.toString())
+                                }
+                            },
+                        ) {
+                            Icon(tab.icon, contentDescription = tab.label)
+                        }
+                    } else {
+                        Icon(tab.icon, contentDescription = tab.label)
+                    }
+                },
                 label = {
                     Text(
                         text = tab.label,

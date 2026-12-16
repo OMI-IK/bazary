@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,9 +94,11 @@ import mg.bazary.budget.core.dayLabelFr
 import mg.bazary.budget.data.db.ChatMessageEntity
 import mg.bazary.budget.data.auth.GoogleSignInDiagnostics
 import mg.bazary.budget.data.prefs.AppSettings
+import mg.bazary.budget.notifications.ChatNotifier
 import mg.bazary.budget.ui.assistant.AssistantPane
 import mg.bazary.budget.ui.auth.GoogleSignInButton
 import mg.bazary.budget.ui.bazaryViewModel
+import mg.bazary.budget.ui.components.MarkdownText
 import mg.bazary.budget.ui.components.PageHeader
 import mg.bazary.budget.ui.theme.Green400
 import mg.bazary.budget.ui.theme.Green600
@@ -237,6 +241,12 @@ class FoyerViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Marque la discussion comme lue (badge et notification retombent). */
+    fun markRead(at: Long) {
+        if (at <= 0L) return
+        viewModelScope.launch { container.settingsRepository.setChatLastReadAt(at) }
+    }
+
     private fun launchSummarize(settings: AppSettings, messages: List<ChatMessageEntity>) {
         if (summarizing.value || messages.isEmpty()) return
         summarizing.value = true
@@ -277,28 +287,33 @@ class FoyerViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FoyerScreen(onOpenSettings: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    val imeVisible = WindowInsets.isImeVisible
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PageHeader(
-            title = "Chat",
-            subtitle = "Discussion de la famille et assistant du budget",
-        )
-        TabRow(selectedTabIndex = tab) {
-            Tab(
-                selected = tab == 0,
-                onClick = { tab = 0 },
-                text = { Text("Discussion") },
-                icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
+        // Petit écran : pendant la saisie, on garde l'espace pour les messages.
+        if (!imeVisible) {
+            PageHeader(
+                title = "Chat",
+                subtitle = "Discussion de la famille et assistant du budget",
             )
-            Tab(
-                selected = tab == 1,
-                onClick = { tab = 1 },
-                text = { Text("Assistant") },
-                icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
-            )
+            TabRow(selectedTabIndex = tab) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text("Discussion") },
+                    icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text("Assistant") },
+                    icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                )
+            }
         }
         when (tab) {
             0 -> DiscussionPane()
@@ -314,6 +329,7 @@ private fun DiscussionPane() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val imeVisible = WindowInsets.isImeVisible
     var input by remember { mutableStateOf("") }
     var showNameDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -322,6 +338,13 @@ private fun DiscussionPane() {
 
     LaunchedEffect(Unit) {
         viewModel.syncGoogleIdentity()
+    }
+
+    // La discussion affichée est lue : badge à zéro et notification retirée.
+    LaunchedEffect(state.messages.size) {
+        val newest = state.messages.maxOfOrNull { it.createdAt } ?: return@LaunchedEffect
+        viewModel.markRead(newest)
+        ChatNotifier.cancel(context)
     }
 
     // Envoie le message en attente dès qu'une identité (Google ou manuelle) est disponible.
@@ -351,9 +374,9 @@ private fun DiscussionPane() {
         items
     }
 
-    LaunchedEffect(rows.size) {
+    LaunchedEffect(rows.size, imeVisible) {
         if (rows.isNotEmpty()) {
-            listState.animateScrollToItem(rows.size)
+            listState.animateScrollToItem(rows.lastIndex)
         }
     }
 
@@ -375,69 +398,73 @@ private fun DiscussionPane() {
                 .fillMaxSize()
                 .imePadding(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp, top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
+            // Sur petit écran, le clavier ouvert masque tout : on retire les
+            // rangées secondaires pour laisser de la place aux messages.
+            if (!imeVisible) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        AssistChip(
+                            onClick = { showNameDialog = true },
+                            label = {
+                                Text(
+                                    state.myName.ifBlank { "Choisir mon nom" },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Filled.Person,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                        )
+                    }
                     AssistChip(
-                        onClick = { showNameDialog = true },
+                        onClick = { summaryOpen = true },
                         label = {
                             Text(
-                                state.myName.ifBlank { "Choisir mon nom" },
+                                text = if (state.newMessages > 0) {
+                                    "Résumé · ${state.newMessages}"
+                                } else {
+                                    "Résumé IA"
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         },
                         leadingIcon = {
-                            Icon(
-                                Icons.Filled.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
+                            if (state.summarizing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Filled.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         },
                     )
-                }
-                AssistChip(
-                    onClick = { summaryOpen = true },
-                    label = {
-                        Text(
-                            text = if (state.newMessages > 0) {
-                                "Résumé · ${state.newMessages}"
-                            } else {
-                                "Résumé IA"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    leadingIcon = {
-                        if (state.summarizing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
+                    if (state.messages.isNotEmpty()) {
+                        IconButton(onClick = { showClearDialog = true }) {
                             Icon(
-                                Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                Icons.Filled.DeleteSweep,
+                                contentDescription = "Vider la discussion",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    },
-                )
-                if (state.messages.isNotEmpty()) {
-                    IconButton(onClick = { showClearDialog = true }) {
-                        Icon(
-                            Icons.Filled.DeleteSweep,
-                            contentDescription = "Vider la discussion",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
@@ -658,11 +685,12 @@ private fun SummaryPanel(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = state.summary.ifBlank {
+                MarkdownText(
+                    markdown = state.summary.ifBlank {
                         "L'IA résumera ici les décisions, les montants et les tâches évoqués dans la discussion."
                     },
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (state.summaryError != null) {
                     Spacer(modifier = Modifier.height(8.dp))

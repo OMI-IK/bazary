@@ -158,6 +158,20 @@ class UpdateChecker(private val context: Context) {
             .apply()
     }
 
+    /** Vrai si une notification doit être affichée pour cette version. */
+    fun shouldNotify(info: UpdateInfo): Boolean {
+        if (info.versionCode <= prefs.getInt(KEY_NOTIFIED_VERSION, 0)) return false
+        val promptedFor = prefs.getInt(KEY_PROMPTED_VERSION, 0)
+        val promptedAt = prefs.getLong(KEY_PROMPTED_AT, 0L)
+        val recentlyPrompted = promptedFor == info.versionCode &&
+            System.currentTimeMillis() - promptedAt < PROMPT_INTERVAL_MS
+        return !recentlyPrompted
+    }
+
+    fun markNotified(info: UpdateInfo) {
+        prefs.edit().putInt(KEY_NOTIFIED_VERSION, info.versionCode).apply()
+    }
+
     companion object {
         const val LATEST_RELEASE_URL = "https://api.github.com/repos/OMI-IK/bazary/releases/latest"
         private const val CHECK_INTERVAL_MS = 12L * 60 * 60 * 1000 // 12 h
@@ -165,6 +179,7 @@ class UpdateChecker(private val context: Context) {
         private const val KEY_LAST_CHECK = "last_check"
         private const val KEY_PROMPTED_VERSION = "prompted_version"
         private const val KEY_PROMPTED_AT = "prompted_at"
+        private const val KEY_NOTIFIED_VERSION = "notified_version"
         private const val TAG = "UpdateChecker"
 
         /** « 0.3.5 » → 305 (même schéma que la CI : major×10000 + minor×100 + patch). */

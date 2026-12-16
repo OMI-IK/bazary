@@ -5,7 +5,7 @@ Montants en **ariary (Ar)**, interface en français.
 
 ## Fonctionnalités (v0.3)
 
-- Splash vidéo au démarrage (muet, tap pour passer)
+- Splash vidéo au démarrage, avec son (tap pour passer) ; splash de Noël affiché du 1er décembre au 6 janvier
 - Icône et thème reprenant l'identité du splash : or, vert, crème
 - Saisie des dépenses et revenus, avec catégories et notes
 - Tableau de bord : solde du mois, revenus, dépenses
@@ -21,7 +21,13 @@ Montants en **ariary (Ar)**, interface en français.
 - **Chat** (onglet ex-Foyer) : discussion entre les membres (avec confirmation avant suppression), avec un résumé
   automatique par l'IA (décisions, montants évoqués, tâches) affiché dans un
   **casier latéral**
+  - **notifications façon Messenger** : aperçu des nouveaux messages, appui pour ouvrir le chat,
+    badge de non-lus sur l'onglet ; vérification en temps réel et toutes les 15 min app fermée
 - Assistant IA (Groq) : questions sur les données, le menu et les courses, propositions de transaction à valider (multi-devises)
+  - **recherche web gratuite** (`browser_search`) quand une info récente ou externe est nécessaire
+  - **taux de change du jour** Ariary / Euro / Dollar, actualisés automatiquement chaque jour
+  - rendu **Markdown** propre des réponses (gras, listes, tableaux, code…)
+  - la conversation est **conservée** après redémarrage de l'application
 - Export CSV partageable vers Excel / Drive / mail
 - Devise réglable (MGA, EUR, USD), thème clair/sombre
 - **Connexion Google obligatoire** au lancement (vrai logo + bouton Google
@@ -139,6 +145,12 @@ Depuis la 0.3.4, Bazary vérifie lui-même la dernière release de
 `OMI-IK/bazary` au lancement (au plus une fois par 12 h) : si une version
 plus récente existe, il affiche « Mise à jour disponible », télécharge l'APK
 et ouvre l'installeur Android.
+
+Depuis la 0.3.7, la vérification tourne aussi **en arrière-plan toutes les
+15 heures** : si une nouvelle release existe, une notification « Mise à jour
+disponible » apparaît même quand l'app est fermée ; un appui ouvre directement
+la boîte de mise à jour. Le rythme de 15 h est volontairement espacé pour ne
+pas déranger le foyer (et pour ménager la limite de requêtes de GitHub).
 
 C'est la voie la plus simple pour la famille, Obtainium devient facultatif :
 
@@ -321,8 +333,9 @@ reconnexion Google → retour à l'accueil, compte retrouvé, aucune erreur log.
 
 - Kotlin + Jetpack Compose + Material 3
 - Room (SQLite), DataStore, coroutines/Flow
+- WorkManager : notifications du chat, taux de change quotidiens, mises à jour
 - Media3 ExoPlayer pour le splash vidéo
-- OkHttp pour l'API Groq (compatible OpenAI, tool calling)
+- OkHttp pour l'API Groq (compatible OpenAI, tool calling) et les taux de change
 - AGP 9.5, Gradle 9.6, compileSdk 37, minSdk 26
 - Injection de dépendances manuelle (`AppContainer`)
 
@@ -417,6 +430,15 @@ app/src/main/java/mg/bazary/budget/
   - prise en charge des devises (`MGA`, `EUR`, `USD`) dans les outils de l'Assistant IA ;
   - harmonisation de la palette crème/sable Material 3 (`surfaceContainer*`), onglet « Journal » sur 1 ligne, puce « Résumé IA » non tronquée.
 - [x] **Marché & Menus** : menu familial de la semaine (5 adultes + 3 enfants), liste de courses par rayon synchronisée, budget prévisionnel et enregistrement direct en dépense *Alimentation*.
+- [x] **Bazary 0.3.7** :
+  - notifications du chat façon Messenger (aperçu, tap → chat, badge non-lus), temps réel + worker 15 min app fermée ;
+  - recherche web gratuite de l'IA (`browser_search` Groq) + interrupteur dans les réglages ;
+  - taux de change du jour Ariary / Euro / Dollar (open.er-api.com), outil `get_exchange_rates` pour l'IA, actualisation au lancement et worker quotidien ;
+  - rendu Markdown des réponses de l'IA et du résumé (gras, listes, tableaux, code) ;
+  - conversation de l'assistant conservée après redémarrage (DataStore `bazary_assistant`) ;
+  - splash de Noël (1er déc → 6 jan) et son du splash remis ;
+  - vérification des mises à jour en arrière-plan toutes les 15 h + notification ;
+  - adaptations petit écran : pendant la saisie, les rangées secondaires se retirent et l'auto-scroll se refait à la fermeture du clavier.
 
 ## Prochaines étapes
 

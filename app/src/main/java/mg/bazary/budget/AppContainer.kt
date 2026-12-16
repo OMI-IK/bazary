@@ -7,7 +7,9 @@ import mg.bazary.budget.data.db.defaultCategories
 import mg.bazary.budget.data.db.defaultGroceryItems
 import mg.bazary.budget.data.db.defaultMealPlans
 import mg.bazary.budget.data.export.CsvExporter
+import mg.bazary.budget.data.prefs.AssistantHistoryRepository
 import mg.bazary.budget.data.prefs.SettingsRepository
+import mg.bazary.budget.data.rates.ExchangeRateService
 import mg.bazary.budget.data.repo.BudgetRepository
 import mg.bazary.budget.data.repo.CategoryRepository
 import mg.bazary.budget.data.repo.ChatRepository
@@ -26,6 +28,8 @@ class AppContainer(context: Context) {
     private val database = BazaryDatabase.create(appContext)
 
     val settingsRepository = SettingsRepository(appContext)
+    val assistantHistoryRepository = AssistantHistoryRepository(appContext)
+    val exchangeRateService = ExchangeRateService(settingsRepository)
     val authRepository = AuthRepository(appContext)
     val categoryRepository = CategoryRepository(database.categoryDao())
     val transactionRepository = TransactionRepository(database.transactionDao())

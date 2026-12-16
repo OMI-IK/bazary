@@ -44,8 +44,8 @@ android {
         applicationId = "mg.bazary.budget"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 4
-        versionName = versionNameOverride ?: "0.3.1"
+        versionCode = versionCodeOverride ?: 307
+        versionName = versionNameOverride ?: "0.3.7"
 
         buildConfigField("String", "GROQ_API_KEY", "\"$groqApiKey\"")
 
@@ -134,6 +134,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.2")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
+
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
