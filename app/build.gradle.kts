@@ -44,8 +44,8 @@ android {
         applicationId = "mg.bazary.budget"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 307
-        versionName = versionNameOverride ?: "0.3.7"
+        versionCode = versionCodeOverride ?: 308
+        versionName = versionNameOverride ?: "0.3.8"
 
         buildConfigField("String", "GROQ_API_KEY", "\"$groqApiKey\"")
 

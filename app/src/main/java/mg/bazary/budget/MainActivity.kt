@@ -8,7 +8,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,9 +25,6 @@ import mg.bazary.budget.ui.theme.BazaryTheme
 import mg.bazary.budget.ui.update.UpdatePrompt
 
 class MainActivity : ComponentActivity() {
-
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     /** Vrai quand l'utilisateur a tapé une notification de chat. */
     private var openChat by mutableStateOf(false)
@@ -86,7 +82,9 @@ class MainActivity : ComponentActivity() {
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // API classique volontairement : inutile de tirer androidx.fragment
+            // pour une app 100 % Compose (lintVital le refuse en release).
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
     }
 

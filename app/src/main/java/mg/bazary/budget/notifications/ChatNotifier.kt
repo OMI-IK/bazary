@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -102,6 +104,7 @@ object ChatNotifier {
         val last = fresh.last()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_chat)
+            .setLargeIcon(largeIcon(context))
             .setStyle(style)
             .setContentTitle("Chat du foyer")
             .setContentText("${last.author} : ${last.text}")
@@ -118,4 +121,7 @@ object ChatNotifier {
             // Permission retirée entre-temps : rien à faire.
         }
     }
+
+    private fun largeIcon(context: Context): Bitmap? =
+        BitmapFactory.decodeResource(context.resources, R.drawable.logo_bazary)
 }

@@ -439,6 +439,12 @@ app/src/main/java/mg/bazary/budget/
   - splash de Noël (1er déc → 6 jan) et son du splash remis ;
   - vérification des mises à jour en arrière-plan toutes les 15 h + notification ;
   - adaptations petit écran : pendant la saisie, les rangées secondaires se retirent et l'auto-scroll se refait à la fermeture du clavier.
+- [x] **Correctif 0.3.8** : la compilation release échouait sur `lintVitalRelease`
+  (`registerForActivityResult` sans `androidx.fragment`, inutile en Compose) →
+  remplacé par `requestPermissions` ; et le logo de l'application s'affiche
+  désormais en grande icône des notifications (la petite icône reste un
+  pictogramme monochrome, imposé par Android). Les deux variantes
+  (`assembleDebug` et `assembleRelease`) sont vérifiées avant chaque tag.
 
 ## Prochaines étapes
 
