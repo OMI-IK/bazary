@@ -3,7 +3,7 @@
 Application Android de suivi du budget familial, pensée pour Madagascar.
 Montants en **ariary (Ar)**, interface en français.
 
-## Fonctionnalités (v0.3)
+## Fonctionnalités (v0.3.9)
 
 - Splash vidéo au démarrage, avec son (tap pour passer) ; splash de Noël affiché du 1er décembre au 6 janvier
 - Icône et thème reprenant l'identité du splash : or, vert, crème
@@ -35,8 +35,9 @@ Montants en **ariary (Ar)**, interface en français.
 - ⚙️ Réglages → Connexion Google : compte, bouton « Se connecter avec Google »
   si déconnecté, « Se déconnecter », et section **Diagnostic** repliable
   (empreinte SHA-1 de l'APK, état de Google Play Services, rapport à copier)
-- ⚙️ Réglages → Assistant IA : interrupteur visible, configuration de la clé
-  Groq et du modèle repliée sous « Configurer la clé de l'assistant »
+- ⚙️ Réglages → Assistant IA : interrupteur visible, recherche web activable,
+  configuration de la clé Groq et du modèle repliée sous « Configurer la clé
+  de l'assistant »
 
 ## Installation sur le téléphone
 
@@ -59,7 +60,7 @@ Lien stable pour la famille (toujours la dernière version) :
 https://github.com/OMI-IK/bazary/releases/latest/download/Bazary-latest.apk
 ```
 
-Chaque release contient l'APK versionnée (`Bazary-0.3.5.apk`) et une copie
+Chaque release contient l'APK versionnée (`Bazary-0.3.9.apk`) et une copie
 `Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
 `docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
 
@@ -146,11 +147,21 @@ Depuis la 0.3.4, Bazary vérifie lui-même la dernière release de
 plus récente existe, il affiche « Mise à jour disponible », télécharge l'APK
 et ouvre l'installeur Android.
 
-Depuis la 0.3.7, la vérification tourne aussi **en arrière-plan toutes les
+Depuis la 0.3.8, la vérification tourne aussi **en arrière-plan toutes les
 15 heures** : si une nouvelle release existe, une notification « Mise à jour
 disponible » apparaît même quand l'app est fermée ; un appui ouvre directement
 la boîte de mise à jour. Le rythme de 15 h est volontairement espacé pour ne
 pas déranger le foyer (et pour ménager la limite de requêtes de GitHub).
+
+Une même version ne peut pas se mettre à jour « toute seule » : Android exige
+l'installation d'un APK dès qu'une ligne de code ou une ressource change. Les
+applications comme Messenger semblent changer sans mise à jour parce que le
+Play Store installe les nouvelles versions en arrière-plan et parce qu'une
+partie de leur contenu vient du serveur. Ici, sans Play Store, chaque mise à
+jour demande un appui sur « Installer » (sauf téléphone rooté). Réinstaller un
+APK portant le **même** `versionCode` est techniquement accepté en sideload,
+mais l'app ne peut pas savoir qu'il est plus récent sans identifiant de build :
+ce n'est pas recommandé.
 
 C'est la voie la plus simple pour la famille, Obtainium devient facultatif :
 
@@ -229,7 +240,9 @@ Dans l'onglet **Chat** :
   montants et tâches. L'IA le met à jour automatiquement tous les 8 nouveaux
   messages, ou sur demande avec « Résumer maintenant » ;
 - onglet *Assistant* : questions sur le budget, propositions de transaction à
-  valider.
+  valider, recherche web gratuite si une info récente est nécessaire, taux de
+  change du jour (Ariary / Euro / Dollar) et rendu Markdown des réponses. La
+  conversation est conservée après redémarrage.
 
 ⚠️ La clé embarquée est extractible de l'APK : ce montage convient à un APK
 privé, pas à une publication sur le Play Store.
@@ -373,13 +386,18 @@ app/src/main/java/mg/bazary/budget/
   data/auth/   connexion Google (Firebase Auth + Credential Manager),
                diagnostic de connexion (empreinte SHA-1, codes d'erreur)
   data/db/     entités et DAO Room
-  data/prefs/  réglages DataStore
+  data/prefs/  réglages DataStore (dont l'historique de l'assistant)
+  data/rates/  taux de change du jour (EUR/USD → MGA) et worker quotidien
   data/repo/   dépôts (transactions, budgets, récurrents, chat)
   data/sync/   synchronisation du compte entre téléphones (Firestore)
+  data/update/ vérification des versions GitHub, téléchargement de l'APK,
+               notification de mise à jour et worker toutes les 15 h
   data/export/ export CSV
   domain/      agrégations et calculs
+  notifications/ notifications du chat (canal, Messager, deep link)
   ui/          écrans Compose + ViewModels
                (auth : écran de connexion, bouton Google officiel ;
+                components : MarkdownText, en-tête de page ;
                 foyer : discussion + casier latéral du résumé IA)
 ```
 
@@ -428,7 +446,6 @@ app/src/main/java/mg/bazary/budget/
   - rendu Markdown des réponses de l'IA et du résumé (gras, listes, tableaux, code) ;
   - conversation de l'assistant conservée après redémarrage (DataStore `bazary_assistant`) ;
   - splash de Noël (1er déc → 6 jan) et son du splash remis ;
-  - vérification des mises à jour en arrière-plan toutes les 15 h + notification ;
   - adaptations petit écran : pendant la saisie, les rangées secondaires se retirent et l'auto-scroll se refait à la fermeture du clavier.
 - [x] **Correctif 0.3.8** : la compilation release échouait sur `lintVitalRelease`
   (`registerForActivityResult` sans `androidx.fragment`, inutile en Compose) →
@@ -436,6 +453,7 @@ app/src/main/java/mg/bazary/budget/
   désormais en grande icône des notifications (la petite icône reste un
   pictogramme monochrome, imposé par Android). Les deux variantes
   (`assembleDebug` et `assembleRelease`) sont vérifiées avant chaque tag.
+  - vérification des mises à jour en arrière-plan toutes les 15 h + notification.
 - [x] **Bazary 0.3.9** : nouveau logo vectoriel (`logo-vectorise.svg` → ressources
   `ic_bazary_logo`, `ic_launcher_background`, `ic_launcher_foreground`) ;
   tous les PNG de logo sont retirés des ressources, l'icône adaptative et
