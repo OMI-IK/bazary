@@ -104,7 +104,7 @@ fun SignInGate(content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painter = painterResource(R.drawable.logo_bazary),
+            painter = painterResource(R.drawable.ic_bazary_logo),
             contentDescription = "Logo Bazary",
             modifier = Modifier.size(96.dp),
         )

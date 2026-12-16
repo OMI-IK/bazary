@@ -355,23 +355,14 @@ signature release ») :
 build-release.bat
 ```
 
-### Régénérer les icônes
+### Icônes et logo
 
-```
-powershell -ExecutionPolicy Bypass -File tools\make_icons.ps1
-```
-
-Le script part de `logo d'app.jpg` (fond blanc retiré) et compose le logo sur
-le fond or `#ECC641`.
-
-### Préparer le logo de l'écran de connexion
-
-```
-powershell -ExecutionPolicy Bypass -File tools\make_logo_asset.ps1
-```
-
-Le script détoure `logo d'app.jpg` (coins rendus transparents, marge retirée) et
-écrit `res/drawable-nodpi/logo_bazary.png`.
+Le logo est **vectoriel** : source `logo-vectorise.svg` à la racine, convertie en
+`res/drawable/ic_bazary_logo.xml` (logo complet), `ic_launcher_background.xml`
+et `ic_launcher_foreground.xml` (icône adaptative). Aucun PNG n'est nécessaire
+(minSdk 26). Les anciens scripts `tools\make_icons.ps1` et
+`tools\make_logo_asset.ps1` et le fichier `logo d'app.jpg` ne servent plus
+qu'à d'anciennes versions.
 
 ### Structure
 
@@ -445,6 +436,10 @@ app/src/main/java/mg/bazary/budget/
   désormais en grande icône des notifications (la petite icône reste un
   pictogramme monochrome, imposé par Android). Les deux variantes
   (`assembleDebug` et `assembleRelease`) sont vérifiées avant chaque tag.
+- [x] **Bazary 0.3.9** : nouveau logo vectoriel (`logo-vectorise.svg` → ressources
+  `ic_bazary_logo`, `ic_launcher_background`, `ic_launcher_foreground`) ;
+  tous les PNG de logo sont retirés des ressources, l'icône adaptative et
+  l'écran de connexion utilisent le même SVG.
 
 ## Prochaines étapes
 
