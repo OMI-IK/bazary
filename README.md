@@ -408,7 +408,9 @@ reflet) est intégré au mot, sans tuile. Sa version fond sombre est
 affichées par `BrandWordmark` dans l'en-tête de l'accueil (choix automatique
 selon le thème). Les pistes de recherche (tuile + mot, barres évidées, etc.)
 sont conservées dans `design/` avec `design/preview.html` et
-`design/mock-header.html`.
+`design/mock-header.html` ; les aperçus de l'app sur émulateur sont
+`design/apercu-app-clair.png` et `design/apercu-app-nuit.png`, et la maquette
+initiale `design/maquette-bazary.png`.
 
 ### Structure
 
