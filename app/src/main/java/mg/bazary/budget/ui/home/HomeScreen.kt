@@ -58,6 +58,7 @@ import mg.bazary.budget.domain.BudgetProgress
 import mg.bazary.budget.domain.MonthSummary
 import mg.bazary.budget.domain.summary
 import mg.bazary.budget.ui.bazaryViewModel
+import mg.bazary.budget.ui.components.BrandWordmark
 import mg.bazary.budget.ui.components.BudgetBar
 import mg.bazary.budget.ui.components.CategoryBadge
 import mg.bazary.budget.ui.components.EmptyHint
@@ -137,6 +138,7 @@ fun HomeScreen(
                 PageHeader(
                     title = "Bazary",
                     subtitle = state.household,
+                    titleContent = { BrandWordmark() },
                     actions = {
                         IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Filled.Settings, contentDescription = "Réglages")

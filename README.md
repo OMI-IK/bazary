@@ -3,7 +3,7 @@
 Application Android de suivi du budget familial, pensée pour Madagascar.
 Montants en **ariary (Ar)**, interface en français.
 
-## Fonctionnalités (v0.3.9)
+## Fonctionnalités (v0.3.10)
 
 - Splash vidéo au démarrage, avec son (tap pour passer) ; splash de Noël affiché du 1er décembre au 6 janvier
 - Icône et thème reprenant l'identité du splash : or, vert, crème
@@ -60,7 +60,7 @@ Lien stable pour la famille (toujours la dernière version) :
 https://github.com/OMI-IK/bazary/releases/latest/download/Bazary-latest.apk
 ```
 
-Chaque release contient l'APK versionnée (`Bazary-0.3.9.apk`) et une copie
+Chaque release contient l'APK versionnée (`Bazary-0.3.10.apk`) et une copie
 `Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
 `docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
 
@@ -125,6 +125,26 @@ Quelques minutes plus tard la release apparaît ; chaque téléphone la reçoit
 soit au lancement de Bazary (vérification intégrée, au plus une fois par 12 h),
 soit à la prochaine vérification d'Obtainium (au plus 6 h, ou en ouvrant
 Obtainium → « Vérifier et mettre à jour »).
+
+### Build release local (avant publication)
+
+Le build local doit porter le **même numéro que le futur tag** :
+
+1. Incrémenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
+   Formule du code : `major × 10000 + minor × 100 + patch`
+   (ex. `0.3.10` → `310`). La dernière release publiée est `v0.3.9` ;
+   le build local courant est `0.3.10`.
+2. Lancer `build-release.bat`, ou directement :
+   `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release-local.ps1`.
+   Le script compile la release, lit la version dans Gradle et met à jour
+   **`Bazary-<version>.apk`** et **`Bazary-latest.apk`** à la racine.
+3. Vérifier avant d'envoyer :
+   `aapt2 dump badging Bazary-latest.apk` (versionCode/versionName) puis
+   `apksigner verify --print-certs Bazary-latest.apk`.
+4. `Bazary-debug.apk` est réservé aux tests sur émulateur/téléphone : ne pas
+   le confondre avec la release. Les anciens APK versionnés peuvent rester à
+   la racine comme archive ; seul `Bazary-latest.apk` doit toujours pointer
+   sur la dernière version.
 
 À savoir :
 
@@ -377,6 +397,15 @@ et `ic_launcher_foreground.xml` (icône adaptative). Aucun PNG n'est nécessaire
 `tools\make_logo_asset.ps1` et le fichier `logo d'app.jpg` ne servent plus
 qu'à d'anciennes versions.
 
+Le **wordmark horizontal** est `bazary-wordmark.svg` : le B-symbole (barres or,
+reflet) est intégré au mot, sans tuile. Sa version fond sombre est
+`bazary-wordmark-sombre.svg`. Les deux sont converties en
+`res/drawable/ic_bazary_wordmark.xml` et `ic_bazary_wordmark_sombre.xml`, puis
+affichées par `BrandWordmark` dans l'en-tête de l'accueil (choix automatique
+selon le thème). Les pistes de recherche (tuile + mot, barres évidées, etc.)
+sont conservées dans `design/` avec `design/preview.html` et
+`design/mock-header.html`.
+
 ### Structure
 
 ```
@@ -458,6 +487,10 @@ app/src/main/java/mg/bazary/budget/
   `ic_bazary_logo`, `ic_launcher_background`, `ic_launcher_foreground`) ;
   tous les PNG de logo sont retirés des ressources, l'icône adaptative et
   l'écran de connexion utilisent le même SVG.
+- [x] **Bazary 0.3.10** : wordmark V2 (`bazary-wordmark.svg`) intégré à l'en-tête
+  de l'accueil : le B-symbole (barres or, reflet) devient la première lettre du
+  mot, sans tuile, avec variante nuit `bazary-wordmark-sombre.svg`. Corrige aussi
+  le titre « Bienvenue dans Bazary » illisible en thème sombre.
 
 ## Prochaines étapes
 

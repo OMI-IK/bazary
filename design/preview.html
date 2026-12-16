@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bazary — essais wordmark</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #1c2a24; }
+  .row { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 24px; padding: 22px 32px; border-bottom: 1px solid #e7e0d8; }
+  .row.cream { background: #F5ECE4; }
+  .row.dark { background: #0D1311; color: #EDE8E1; }
+  .label { font-size: 14px; line-height: 1.35; opacity: .8; }
+  .big img { height: 110px; display: block; }
+  .sizes { display: flex; align-items: flex-end; gap: 28px; margin-top: 14px; }
+  .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sizes img { display: block; }
+  .sizes figcaption { font-size: 11px; opacity: .55; }
+  .dark img.invert { filter: invert(1) hue-rotate(180deg); }
+</style>
+</head>
+<body>
+  <div class="row cream">
+    <div class="label">V1<br>B intégré<br>barres en réserve<br><span style="font-size:12px">(le fond traverse)</span></div>
+    <div>
+      <div class="big"><img src="wordmark-v1-reserve.svg" alt=""></div>
+      <div class="sizes">
+        <figure><img src="wordmark-v1-reserve.svg" width="220"></figure>
+        <figure><img src="wordmark-v1-reserve.svg" width="140"></figure>
+        <figure><img src="wordmark-v1-reserve.svg" width="90"></figure>
+        <figure><img src="wordmark-v1-reserve.svg" width="56"></figure>
+        <figure><img src="wordmark-v1-reserve.svg" width="34"><figcaption>34 px</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="row cream">
+    <div class="label">V2<br>B intégré<br>barres or</div>
+    <div>
+      <div class="big"><img src="wordmark-v2-or.svg" alt=""></div>
+      <div class="sizes">
+        <figure><img src="wordmark-v2-or.svg" width="220"></figure>
+        <figure><img src="wordmark-v2-or.svg" width="140"></figure>
+        <figure><img src="wordmark-v2-or.svg" width="90"></figure>
+        <figure><img src="wordmark-v2-or.svg" width="56"></figure>
+        <figure><img src="wordmark-v2-or.svg" width="34"><figcaption>34 px</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="row cream">
+    <div class="label">V3<br>B dégradé<br>barres or<br>reflet marqué</div>
+    <div>
+      <div class="big"><img src="wordmark-v3-reflet.svg" alt=""></div>
+      <div class="sizes">
+        <figure><img src="wordmark-v3-reflet.svg" width="220"></figure>
+        <figure><img src="wordmark-v3-reflet.svg" width="140"></figure>
+        <figure><img src="wordmark-v3-reflet.svg" width="90"></figure>
+        <figure><img src="wordmark-v3-reflet.svg" width="56"></figure>
+        <figure><img src="wordmark-v3-reflet.svg" width="34"><figcaption>34 px</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="row cream">
+    <div class="label">V4<br>repli :<br>tuile compacte<br>+ azary</div>
+    <div>
+      <div class="big"><img src="wordmark-v4-tuile.svg" alt=""></div>
+      <div class="sizes">
+        <figure><img src="wordmark-v4-tuile.svg" width="220"></figure>
+        <figure><img src="wordmark-v4-tuile.svg" width="140"></figure>
+        <figure><img src="wordmark-v4-tuile.svg" width="90"></figure>
+        <figure><img src="wordmark-v4-tuile.svg" width="56"></figure>
+        <figure><img src="wordmark-v4-tuile.svg" width="34"><figcaption>34 px</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="row cream" style="background:#fff">
+    <div class="label">Référence<br>wordmark actuel<br>(SVG fourni)</div>
+    <div>
+      <div class="big"><img src="wordmark-v0-tuile.svg" alt="" style="height:110px"></div>
+      <div class="sizes">
+        <figure><img src="wordmark-v0-tuile.svg" width="220"></figure>
+        <figure><img src="wordmark-v0-tuile.svg" width="140"></figure>
+        <figure><img src="wordmark-v0-tuile.svg" width="90"></figure>
+        <figure><img src="wordmark-v0-tuile.svg" width="56"></figure>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

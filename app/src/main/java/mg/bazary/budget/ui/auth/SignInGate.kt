@@ -113,6 +113,7 @@ fun SignInGate(content: @Composable () -> Unit) {
             "Bienvenue dans Bazary",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(10.dp))
