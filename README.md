@@ -3,7 +3,7 @@
 Application Android de suivi du budget familial, pensée pour Madagascar.
 Montants en **ariary (Ar)**, interface en français.
 
-## Fonctionnalités (v0.3.10)
+## Fonctionnalités (v0.3.11)
 
 - Splash vidéo au démarrage, avec son (tap pour passer) ; splash de Noël affiché du 1er décembre au 6 janvier
 - Icône et thème reprenant l'identité du splash : or, vert, crème
@@ -28,6 +28,26 @@ Montants en **ariary (Ar)**, interface en français.
   - **taux de change du jour** Ariary / Euro / Dollar, actualisés automatiquement chaque jour
   - rendu **Markdown** propre des réponses (gras, listes, tableaux, code…)
   - la conversation est **conservée** après redémarrage de l'application
+  - modèle vision `qwen/qwen3.8-27b` pour les images et PDF scannés (3 images max, 20 Mo)
+- **Contribution au foyer** : chaque revenu (ponctuel ou récurrent) peut être attribué à un
+  membre du foyer ; récapitulatif par membre dans les rapports, colonne *Contributeur* du CSV
+  et outil `contributions_by_member` de l'assistant
+- **Dictée vocale** dans le Chat et l'Assistant : reconnaissance Android par défaut, repli
+  Groq Whisper (`whisper-large-v3-turbo`) si elle échoue, ou mode Whisper forçable dans les réglages
+- **Pièces jointes éphémères** : jusqu'à 3 fichiers de 5 Mo par message (images compressées
+  ~1280 px, PDF, texte, CSV, JSON, Markdown). Chat : le fichier reste sur le téléphone de
+  l'émetteur sans date de suppression automatique ; à l'échéance de 7 jours, les copies
+  partagées/cloud expirent et seules les métadonnées + descriptions Markdown sont
+  synchronisées via Firestore. Assistant : 24 h en stockage local uniquement. La description
+  Markdown et le texte extrait restent affichés dans la conversation
+- **Mémoire de l'assistant** : mémoire personnelle privée par compte Google
+  (`users/{uid}/assistant_memories`) et mémoire partagée du foyer
+  (`households/main/shared_memories`), résumé roulant par compte, extraction automatique des
+  souvenirs (catégories Profil, Préférences, Foyer, Finances, Projets, Documents, Autres),
+  description Markdown des médias analysés, export/import Markdown depuis Réglages → Mémoire
+- **Nouveautés** : pop-up unique par version après le splash et la connexion, cloche avec badge
+  dans l'en-tête de l'Accueil, et entrée Réglages → Nouveautés (contenu `res/raw/whats_new.json`,
+  acquittement par appareil)
 - Export CSV partageable vers Excel / Drive / mail
 - Devise réglable (MGA, EUR, USD), thème clair/sombre
 - **Connexion Google obligatoire** au lancement (vrai logo + bouton Google
@@ -60,7 +80,7 @@ Lien stable pour la famille (toujours la dernière version) :
 https://github.com/OMI-IK/bazary/releases/latest/download/Bazary-latest.apk
 ```
 
-Chaque release contient l'APK versionnée (`Bazary-0.3.10.apk`) et une copie
+Chaque release contient l'APK versionnée (`Bazary-0.3.11.apk`) et une copie
 `Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
 `docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
 
@@ -132,8 +152,9 @@ Le build local doit porter le **même numéro que le futur tag** :
 
 1. Incrémenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
    Formule du code : `major × 10000 + minor × 100 + patch`
-   (ex. `0.3.10` → `310`). La dernière release publiée est **`v0.3.10`** ;
-   le prochain build doit donc être au minimum `0.3.11` (`311`).
+   (ex. `0.3.11` → `311`). La dernière release publiée est **`v0.3.10`** ;
+   la version préparée est **`0.3.11` (`311`)** : après sa publication,
+   passer à `0.3.12` (`312`).
 2. Lancer `build-release.bat`, ou directement :
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release-local.ps1`.
    Le script compile la release, lit la version dans Gradle et met à jour
@@ -176,6 +197,11 @@ Depuis la 0.3.8, la vérification tourne aussi **en arrière-plan toutes les
 disponible » apparaît même quand l'app est fermée ; un appui ouvre directement
 la boîte de mise à jour. Le rythme de 15 h est volontairement espacé pour ne
 pas déranger le foyer (et pour ménager la limite de requêtes de GitHub).
+
+Depuis la 0.3.11, ⚙️ Réglages → **Mise à jour** → « Vérifier les mises à
+jour » lance la vérification immédiatement (sans attendre la limite de 12 h),
+télécharge l'APK et propose l'installation ; si l'app est déjà à jour, un
+message l'indique.
 
 Une même version ne peut pas se mettre à jour « toute seule » : Android exige
 l'installation d'un APK dès qu'une ligne de code ou une ressource change. Les
@@ -268,6 +294,52 @@ Dans l'onglet **Chat** :
   change du jour (Ariary / Euro / Dollar) et rendu Markdown des réponses. La
   conversation est conservée après redémarrage.
 
+### Pièces jointes, dictée et mémoire (0.3.11)
+
+- **Dictée** : icône micro dans les deux composeurs. Mode `AUTO` (Android puis Whisper en
+  repli), `SYSTEM` (Android seulement) ou `WHISPER` (Groq). Permission `RECORD_AUDIO`
+  demandée à la première utilisation.
+- **Pièces jointes** : trombone dans le Chat et l'Assistant (photo ou fichier). Les images
+  sont recompressées en JPEG (~1280 px), les fichiers texte/CSV/JSON/Markdown sont lus
+  localement, les PDF sont extraits avec PdfBox-Android et, s'ils sont scannés (sans couche
+  texte), convertis en images pour le modèle vision. Avec le forfait **Spark gratuit**,
+  les binaires du Chat restent locaux au téléphone émetteur : ils sont conservés tant que
+  ce téléphone les garde. Le menu ⋮ de la discussion propose **Nettoyer les médias**
+  (fichiers de plus de 7 jours, ou tous, avec la taille affichée) et « Vider la
+  discussion ». À l'échéance de
+  **7 jours**, le drapeau `expired` est propagé aux autres téléphones (qui affichent nom +
+  description Markdown) et les éventuelles copies cloud sont retirées ; le binaire local de
+  l'émetteur reste utilisable. Les binaires de l'Assistant sont supprimés après **24 h**.
+  La description Markdown et le texte extrait restent dans la conversation et sont
+  synchronisés via Firestore.
+- **Mémoire** : accessible par Réglages → Mémoire de l'assistant ou par l'icône 🧠 de
+  l'Assistant. Onglet *Moi (privé)* propre au compte Google connecté, onglet *Foyer
+  (partagé)* visible par tous les membres. Chaque souvenir a une catégorie, un titre, un
+  résumé et des détails Markdown ; ajout, modification, suppression, épinglage, export et
+  import `.md`.
+- **Apprentissage** : interrupteurs dans Réglages → Assistant IA (apprendre des
+  conversations, partager les infos du foyer, retenir les infos des photos). L'extraction
+  tourne en arrière-plan après les réponses ; seules les informations durables sont
+  conservées. Le contexte de conversation est un résumé roulant daté par compte.
+- **Nouveautés** : `res/raw/whats_new.json` contient la version, le titre et la liste des
+  points ; la version acquittée est stockée localement (DataStore `bazary_whats_new`).
+
+**État de la configuration Firebase (20/12/2026) :**
+
+- Projet `bazary-mg` en forfait **Spark** (gratuit, sans carte bancaire) : Google Sign-In
+  et Firestore (`africa-south1`) actifs.
+- **Règles Firestore publiées** : `households/main/**` (transactions, budgets, chat,
+  `chat_attachments`, `shared_memories`, etc.) est réservé aux 4 comptes Google du foyer
+  via `isHouseholdMember()` ; `users/{uid}/**` (dont
+  `users/{uid}/assistant_memories`) est réservé au propriétaire
+  (`request.auth.uid == uid`). Pour ajouter un membre, compléter la liste des UID dans
+  la console (Firestore → Règles).
+- **Firebase Storage non activé** : la console exige le forfait Blaze (carte bancaire)
+  pour créer le bucket `bazary-mg.firebasestorage.app`. Les binaires du Chat restent donc
+  locaux au téléphone émetteur ; les mémoires (privées/partagées) et descriptions Markdown
+  sont, elles, bien synchronisées via Firestore. Si Storage est activé plus tard, poser
+  les règles Storage et la règle de cycle de vie 7 jours sur `households/main/ephemeral/`.
+
 ⚠️ La clé embarquée est extractible de l'APK : ce montage convient à un APK
 privé, pas à une publication sur le Play Store.
 
@@ -286,9 +358,18 @@ Juste après le splash, l'application demande la **connexion Google**
 (Credential Manager + Firebase Auth) : elle est **obligatoire** pour utiliser
 l'app (pas de bouton « Continuer sans compte »). Une fois connecté, le compte
 est synchronisé entre les téléphones via Firestore (`households/main/...`) :
-catégories, transactions, budgets, dépenses récurrentes et discussion du
-foyer. Les modifications distantes arrivent en temps réel, les modifications
-locales sont envoyées par lots.
+catégories, transactions, budgets, dépenses récurrentes, discussion du
+foyer, métadonnées/descriptions des pièces jointes et mémoire partagée du
+foyer ; la mémoire personnelle est dans `users/{uid}/assistant_memories`
+(même compte Google = même mémoire après changement de téléphone). Les
+modifications distantes arrivent en temps réel, les modifications locales sont
+envoyées par lots.
+
+Ne sont **pas** synchronisés via Firestore : les binaires des pièces jointes
+du Chat (conservés sur le téléphone émetteur), les pièces jointes de
+l'Assistant (24 h en local) et l'historique brut de conversation + résumé
+roulant (DataStore local par compte). Les souvenirs durables extraits sont,
+eux, dans Firestore.
 
 Les données restent stockées localement (Room) : après la connexion, dépenses,
 budgets, foyer, etc. sont accessibles **hors ligne**. La session Firebase est
@@ -373,6 +454,7 @@ reconnexion Google → retour à l'accueil, compte retrouvé, aucune erreur log.
 - WorkManager : notifications du chat, taux de change quotidiens, mises à jour
 - Media3 ExoPlayer pour le splash vidéo
 - OkHttp pour l'API Groq (compatible OpenAI, tool calling) et les taux de change
+- Coil (aperçu des images jointes), PdfBox-Android (extraction du texte des PDF)
 - AGP 9.5, Gradle 9.6, compileSdk 37, minSdk 26
 - Injection de dépendances manuelle (`AppContainer`)
 
@@ -391,6 +473,30 @@ signature release ») :
 ```
 build-release.bat
 ```
+
+### Tests JVM (sans émulateur)
+
+Les écrans Compose se testent directement dans la JVM avec Robolectric,
+sans émulateur ni téléphone (les AVD de l'émulateur ont été supprimés du PC
+de dev, trop lourds ; la flotte d'appareils distants demande un abonnement) :
+
+```
+gradlew.bat :app:testDebugUnitTest
+```
+
+- `app/src/test/java/mg/bazary/budget/ui/settings/SettingsScreenTest.kt`
+  monte l'écran Réglages seul, puis l'application complète (`BazaryRoot`) en
+  appuyant sur l'engrenage comme sur le téléphone : c'est le harnais de
+  reproduction du crash signalé à l'ouverture des Réglages. Il passe
+  actuellement, donc le crash dépend de l'appareil (Play Services, compte
+  connecté, certificat, données…).
+- Autres tests : `StatsContributionTest` (récap des revenus par contributeur),
+  `MemoryRepositoryParseTest` (export/import Markdown de la mémoire),
+  `AssistantEngineMemoryTest` (extraction des souvenirs, portée privée/partagée)
+  et `WhatsNewTest` (lecture de `res/raw/whats_new.json`).
+- `TestApp.kt` initialise Firebase et WorkManager à la main (Robolectric ne
+  lance pas leurs initialiseurs) ; `BazaryApp` est `open` pour être étendue
+  par cette application de test.
 
 ### Icônes et logo
 
@@ -420,8 +526,9 @@ app/src/main/java/mg/bazary/budget/
   core/        montants, devises, dates
   data/auth/   connexion Google (Firebase Auth + Credential Manager),
                diagnostic de connexion (empreinte SHA-1, codes d'erreur)
-  data/db/     entités et DAO Room
-  data/prefs/  réglages DataStore (dont l'historique de l'assistant)
+  data/attachments/ pièces jointes éphémères (import, compression, PDF, purge locale)
+  data/db/     entités et DAO Room (v4 : chat_attachments, memory_entries)
+  data/prefs/  réglages DataStore (dont l'historique de l'assistant par compte)
   data/rates/  taux de change du jour (EUR/USD → MGA) et worker quotidien
   data/repo/   dépôts (transactions, budgets, récurrents, chat)
   data/sync/   synchronisation du compte entre téléphones (Firestore)
@@ -432,8 +539,12 @@ app/src/main/java/mg/bazary/budget/
   notifications/ notifications du chat (canal, Messager, deep link)
   ui/          écrans Compose + ViewModels
                (auth : écran de connexion, bouton Google officiel ;
-                components : MarkdownText, en-tête de page ;
-                foyer : discussion + casier latéral du résumé IA)
+                components : MarkdownText, en-tête de page, dictée vocale ;
+                foyer : discussion + assistant + casier latéral du résumé IA ;
+                memory : souvenirs privés/foyer et export/import Markdown ;
+                update : boîte de mise à jour, téléchargement et installeur ;
+                whatsnew : pop-up, cloche et boîte Nouveautés)
+  res/raw/whats_new.json contenu de la boîte « Nouveautés » par version
 ```
 
 ## À traiter à la prochaine session
@@ -497,9 +608,37 @@ app/src/main/java/mg/bazary/budget/
   de l'accueil : le B-symbole (barres or, reflet) devient la première lettre du
   mot, sans tuile, avec variante nuit `bazary-wordmark-sombre.svg`. Corrige aussi
   le titre « Bienvenue dans Bazary » illisible en thème sombre.
+- [x] **Bazary 0.3.11** :
+  - contribution au foyer par membre sur les revenus et récurrents (récap rapports,
+    CSV, outils IA `contributions_by_member` et `propose_transaction`) ;
+  - dictée vocale hybride Android / Groq Whisper dans le Chat et l'Assistant ;
+  - pièces jointes éphémères (5 Mo, 3 max, images compressées, PDF/texte extraits) :
+    chat avec binaire conservé sur le téléphone émetteur, expiration 7 jours des
+    copies partagées/métadonnées, assistant 24 h en local, purge au démarrage et
+    toutes les 8 h, descriptions Markdown synchronisées via Firestore (Spark gratuit) ;
+  - assistant multimodal (routage texte/vision, `browser_search` coupé en vision),
+    historique et contexte roulant par compte Google ;
+  - mémoire privée par UID et mémoire partagée du foyer, catégories, épinglage,
+    auto-extraction des souvenirs, description des médias, export/import Markdown ;
+  - pop-up Nouveautés unique par version, cloche avec badge sur l'Accueil et entrée
+    Réglages → Nouveautés (`res/raw/whats_new.json`) ;
+  - bouton Réglages → Mise à jour pour vérifier immédiatement, télécharger et
+    installer une nouvelle version (la vérification de fond reste toutes les 15 h) ;
+  - migration Room 3 → 4 explicite (`chat_attachments`, `memory_entries`), tests
+    Robolectric préservés et version 0.3.11 (311).
 
 ## Prochaines étapes
 
+- [ ] **Crash à l'ouverture des Réglages (en cours)** : l'application se ferme
+  systématiquement quand on ouvre ⚙️ Réglages sur le téléphone. Non reproduit
+  en JVM (le test Robolectric monte l'écran et la navigation sans erreur) : la
+  cause dépend donc de l'appareil. Il faut la stack trace réelle :
+  1. vérifier d'abord la version installée sur le téléphone (0.3.5 ? 0.3.10 ?) ;
+  2. téléphone en USB avec débogage USB → `adb logcat` ;
+  3. ou débogage sans fil (adresse IP:port + code d'association) ;
+  4. ou ajouter un journal de crash dans l'app (Réglages → Diagnostic, bouton
+     « Copier ») pour envoyer la trace sans câble.
+  Une fois la cause trouvée, ajouter un test Robolectric de non-régression.
 - [ ] **Sécurité — clé Groq exposée** : `GROQ_API_KEY` est compilée dans
   `BuildConfig` et se retrouve donc dans l'APK publié sur GitHub (vérifié dans
   `Bazary-0.3.10.apk` : `gsk_…` présent dans les `.dex`). Le dépôt et les
@@ -515,7 +654,12 @@ app/src/main/java/mg/bazary/budget/
   Rappel : la clé vient de `local.properties` (non versionné) ; ne jamais
   l'écrire dans un fichier suivi, ni publier un APK « démo » sans l'avoir
   vidée.
-- [ ] Restreindre les règles Firestore aux comptes Google de la famille
+- [x] Restreindre les règles Firestore aux comptes Google de la famille (dont
+  `users/{uid}/**` réservé au propriétaire et `households/main/**` au foyer)
+- [ ] Optionnel (nécessite Blaze + carte bancaire) : activer Firebase Storage
+  (`bazary-mg.firebasestorage.app`) pour partager les binaires du chat entre
+  téléphones, avec règles Storage et cycle de vie 7 jours sur
+  `households/main/ephemeral/`
 - [ ] Synchroniser aussi les réglages du foyer et le résumé IA
 - [ ] Import des notifications bancaires et SMS
 - [ ] Scan de reçus (OCR ML Kit)

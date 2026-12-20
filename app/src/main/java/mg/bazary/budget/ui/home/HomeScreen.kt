@@ -16,9 +16,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -30,9 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -45,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import mg.bazary.budget.AppContainer
 import mg.bazary.budget.core.CurrencyInfo
 import mg.bazary.budget.core.MGA
@@ -65,6 +74,8 @@ import mg.bazary.budget.ui.components.EmptyHint
 import mg.bazary.budget.ui.components.MonthSelector
 import mg.bazary.budget.ui.components.PageHeader
 import mg.bazary.budget.ui.components.TransactionRow
+import mg.bazary.budget.ui.whatsnew.WhatsNewDialog
+import mg.bazary.budget.ui.whatsnew.WhatsNewRepository
 import java.time.YearMonth
 
 data class HomeUiState(
@@ -131,6 +142,14 @@ fun HomeScreen(
 ) {
     val viewModel = bazaryViewModel { HomeViewModel(it) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val whatsNew = remember { WhatsNewRepository.load(context) }
+    val seenVersion by WhatsNewRepository.seenVersionFlow(context)
+        .collectAsStateWithLifecycle(initialValue = null)
+    var showWhatsNew by remember { mutableStateOf(false) }
+
+    val hasUnseenNews = whatsNew != null && seenVersion != null && seenVersion != whatsNew.version
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -140,6 +159,17 @@ fun HomeScreen(
                     subtitle = state.household,
                     titleContent = { BrandWordmark() },
                     actions = {
+                        IconButton(onClick = { if (whatsNew != null) showWhatsNew = true }) {
+                            BadgedBox(
+                                badge = {
+                                    if (hasUnseenNews) {
+                                        Badge()
+                                    }
+                                },
+                            ) {
+                                Icon(Icons.Filled.Notifications, contentDescription = "Nouveautés")
+                            }
+                        }
                         IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Filled.Settings, contentDescription = "Réglages")
                         }
@@ -225,6 +255,18 @@ fun HomeScreen(
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Ajouter une transaction")
         }
+    }
+
+    if (showWhatsNew && whatsNew != null) {
+        WhatsNewDialog(
+            content = whatsNew,
+            onDismiss = {
+                showWhatsNew = false
+                scope.launch {
+                    WhatsNewRepository.markSeen(context.applicationContext, whatsNew.version)
+                }
+            },
+        )
     }
 }
 

@@ -72,6 +72,8 @@ data class TransactionEditUiState(
     val type: TxType = TxType.EXPENSE,
     val categoryId: String? = null,
     val note: String = "",
+    val contributor: String = "",
+    val members: List<String> = emptyList(),
     val date: LocalDate = LocalDate.now(),
     val categories: List<CategoryEntity> = emptyList(),
     val currency: CurrencyInfo = MGA,
@@ -101,6 +103,8 @@ class TransactionEditViewModel(
                 categoryId = existing?.categoryId
                     ?: categories.firstOrNull { it.type == type.name }?.id,
                 note = existing?.note ?: "",
+                contributor = existing?.contributor.orEmpty(),
+                members = settings.members,
                 date = existing?.let { LocalDate.ofEpochDay(it.dateEpochDay) } ?: LocalDate.now(),
                 categories = categories,
                 currency = settings.currency,
@@ -120,6 +124,7 @@ class TransactionEditViewModel(
             current.copy(
                 type = type,
                 categoryId = categories.firstOrNull()?.id,
+                contributor = if (type == TxType.INCOME) current.contributor else "",
             )
         }
     }
@@ -127,6 +132,8 @@ class TransactionEditViewModel(
     fun setCategory(id: String) = _state.update { it.copy(categoryId = id) }
 
     fun setNote(value: String) = _state.update { it.copy(note = value) }
+
+    fun setContributor(value: String) = _state.update { it.copy(contributor = value) }
 
     fun setDate(date: LocalDate) = _state.update { it.copy(date = date) }
 
@@ -151,6 +158,7 @@ class TransactionEditViewModel(
                 categoryId = categoryId,
                 note = current.note,
                 date = current.date,
+                contributor = if (current.type == TxType.INCOME) current.contributor else "",
             )
             _state.update { it.copy(saving = false) }
             onSaved()
@@ -305,6 +313,44 @@ fun TransactionEditScreen(
                     )
                 }
             }
+        }
+
+        if (state.type == TxType.INCOME) {
+            Text(
+                text = "Contribution au foyer",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+            if (state.members.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.members.forEach { member ->
+                        FilterChip(
+                            selected = state.contributor.equals(member, ignoreCase = true),
+                            onClick = {
+                                viewModel.setContributor(
+                                    if (state.contributor.equals(member, ignoreCase = true)) "" else member,
+                                )
+                            },
+                            label = { Text(member) },
+                        )
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = state.contributor,
+                onValueChange = viewModel::setContributor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                label = { Text("Membre contributeur (optionnel)") },
+                singleLine = true,
+            )
         }
 
         OutlinedTextField(

@@ -19,9 +19,11 @@ import kotlinx.coroutines.sync.withLock
 import mg.bazary.budget.data.db.BazaryDatabase
 import mg.bazary.budget.data.db.BudgetEntity
 import mg.bazary.budget.data.db.CategoryEntity
+import mg.bazary.budget.data.db.ChatAttachmentEntity
 import mg.bazary.budget.data.db.ChatMessageEntity
 import mg.bazary.budget.data.db.GroceryItemEntity
 import mg.bazary.budget.data.db.MealPlanEntity
+import mg.bazary.budget.data.db.MemoryEntryEntity
 import mg.bazary.budget.data.db.RecurringEntity
 import mg.bazary.budget.data.db.TransactionEntity
 import mg.bazary.budget.data.db.TxType
@@ -143,6 +145,7 @@ class SyncRepository(private val db: BazaryDatabase) {
                     put("createdAt", t.createdAt)
                     put("updatedAt", t.updatedAt)
                     t.recurringId?.let { put("recurringId", it) }
+                    if (t.contributor.isNotBlank()) put("contributor", t.contributor)
                 }
             },
             fromFields = fields@{ id, m ->
@@ -156,6 +159,7 @@ class SyncRepository(private val db: BazaryDatabase) {
                     createdAt = m.number("createdAt") ?: 0L,
                     updatedAt = m.number("updatedAt") ?: 0L,
                     recurringId = m.string("recurringId"),
+                    contributor = m.string("contributor").orEmpty(),
                 )
             },
             upsertLocal = { db.transactionDao().upsert(it) },
@@ -202,6 +206,7 @@ class SyncRepository(private val db: BazaryDatabase) {
                     put("startEpochDay", r.startEpochDay)
                     put("active", r.active)
                     r.lastGeneratedMonthKey?.let { put("lastGeneratedMonthKey", it) }
+                    if (r.contributor.isNotBlank()) put("contributor", r.contributor)
                 }
             },
             fromFields = fields@{ id, m ->
@@ -215,6 +220,7 @@ class SyncRepository(private val db: BazaryDatabase) {
                     startEpochDay = m.number("startEpochDay") ?: 0L,
                     lastGeneratedMonthKey = m.string("lastGeneratedMonthKey"),
                     active = m.bool("active") ?: true,
+                    contributor = m.string("contributor").orEmpty(),
                 )
             },
             upsertLocal = { db.recurringDao().upsert(it) },
@@ -243,6 +249,89 @@ class SyncRepository(private val db: BazaryDatabase) {
             upsertLocal = { db.chatDao().upsert(it) },
             deleteLocal = { db.chatDao().deleteById(it) },
         )
+
+        mirrors += Mirror(
+            name = "chat_attachments",
+            localList = { db.chatAttachmentDao().getAll() },
+            keyOf = { it.id },
+            toFields = { a ->
+                buildMap {
+                    put("messageId", a.messageId)
+                    put("kind", a.kind)
+                    put("name", a.name)
+                    put("mime", a.mime)
+                    put("sizeBytes", a.sizeBytes)
+                    a.remoteUrl?.let { put("remoteUrl", it) }
+                    put("descriptionMarkdown", a.descriptionMarkdown)
+                    put("createdAt", a.createdAt)
+                    put("expiresAt", a.expiresAt)
+                    put("expired", a.expired)
+                    if (a.uploadedBy.isNotBlank()) put("uploadedBy", a.uploadedBy)
+                }
+            },
+            fromFields = fields@{ id, m ->
+                ChatAttachmentEntity(
+                    id = id,
+                    messageId = m.string("messageId") ?: return@fields null,
+                    kind = m.string("kind") ?: "FILE",
+                    name = m.string("name") ?: return@fields null,
+                    mime = m.string("mime").orEmpty(),
+                    sizeBytes = m.number("sizeBytes") ?: 0L,
+                    localPath = null,
+                    remoteUrl = m.string("remoteUrl"),
+                    descriptionMarkdown = m.string("descriptionMarkdown").orEmpty(),
+                    extractedText = "",
+                    createdAt = m.number("createdAt") ?: 0L,
+                    expiresAt = m.number("expiresAt") ?: 0L,
+                    expired = m.bool("expired") ?: false,
+                    uploadedBy = m.string("uploadedBy").orEmpty(),
+                )
+            },
+            upsertLocal = { incoming ->
+                val existing = db.chatAttachmentDao().getById(incoming.id)
+                db.chatAttachmentDao().upsert(
+                    incoming.copy(
+                        localPath = existing?.localPath ?: incoming.localPath,
+                        extractedText = existing?.extractedText?.ifBlank { incoming.extractedText }
+                            ?: incoming.extractedText,
+                    ),
+                )
+            },
+            deleteLocal = { id -> db.chatAttachmentDao().deleteById(id) },
+        )
+
+        mirrors += Mirror(
+            name = "shared_memories",
+            localList = { db.memoryEntryDao().getShared() },
+            keyOf = { it.id },
+            toFields = { memoryFields(it) },
+            fromFields = fields@{ id, m ->
+                memoryFromFields(id, m, scope = "PARTAGEE", ownerUid = "")
+            },
+            upsertLocal = { db.memoryEntryDao().upsert(it) },
+            deleteLocal = { id ->
+                db.memoryEntryDao().getById(id)?.let { db.memoryEntryDao().deleteById(it.id) }
+            },
+        )
+
+        // Mémoire personnelle : collection privée users/{uid}/assistant_memories.
+        val uid = auth.currentUser?.uid
+        if (!uid.isNullOrBlank()) {
+            mirrors += Mirror(
+                name = "assistant_memories_private",
+                localList = { db.memoryEntryDao().getPrivate(uid) },
+                keyOf = { it.id },
+                toFields = { memoryFields(it) },
+                fromFields = fields@{ id, m ->
+                    memoryFromFields(id, m, scope = "PRIVEE", ownerUid = uid)
+                },
+                upsertLocal = { db.memoryEntryDao().upsert(it) },
+                deleteLocal = { id ->
+                    db.memoryEntryDao().getById(id)?.let { db.memoryEntryDao().deleteById(it.id) }
+                },
+                collectionPath = firestore.collection("users").document(uid).collection("assistant_memories"),
+            )
+        }
 
         mirrors += Mirror(
             name = "meal_plans",
@@ -307,6 +396,43 @@ class SyncRepository(private val db: BazaryDatabase) {
         )
     }
 
+    private fun memoryFields(entry: MemoryEntryEntity): Map<String, Any?> = buildMap {
+        put("category", entry.category)
+        put("title", entry.title)
+        put("summary", entry.summary)
+        put("detailsMarkdown", entry.detailsMarkdown)
+        put("source", entry.source)
+        put("createdBy", entry.createdBy)
+        put("updatedBy", entry.updatedBy)
+        put("createdAt", entry.createdAt)
+        put("updatedAt", entry.updatedAt)
+        put("pinned", entry.pinned)
+    }
+
+    private fun memoryFromFields(
+        id: String,
+        m: Map<String, Any?>,
+        scope: String,
+        ownerUid: String,
+    ): MemoryEntryEntity? {
+        val title = m.string("title") ?: return null
+        return MemoryEntryEntity(
+            id = id,
+            scope = scope,
+            ownerUid = ownerUid,
+            createdBy = m.string("createdBy").orEmpty(),
+            updatedBy = m.string("updatedBy").orEmpty(),
+            category = m.string("category") ?: "Autres",
+            title = title,
+            summary = m.string("summary").orEmpty(),
+            detailsMarkdown = m.string("detailsMarkdown").orEmpty(),
+            source = m.string("source") ?: "manual",
+            createdAt = m.number("createdAt") ?: 0L,
+            updatedAt = m.number("updatedAt") ?: 0L,
+            pinned = m.bool("pinned") ?: false,
+        )
+    }
+
     /**
      * À la première connexion, si le compte distant contient déjà des catégories,
      * on abandonne les catégories par défaut créées localement (celles qui ne
@@ -332,10 +458,12 @@ class SyncRepository(private val db: BazaryDatabase) {
         val upsertLocal: suspend (E) -> Unit,
         val deleteLocal: suspend (String) -> Unit,
         val beforeFirstApply: suspend (Set<String>) -> Unit = {},
+        val collectionPath: CollectionReference? = null,
     ) {
 
         val collection: CollectionReference
-            get() = firestore.collection("households").document(household).collection(name)
+            get() = collectionPath
+                ?: firestore.collection("households").document(household).collection(name)
 
         fun listen() {
             listeners += collection.addSnapshotListener { snapshot, error ->

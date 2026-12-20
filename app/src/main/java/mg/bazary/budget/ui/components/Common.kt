@@ -148,9 +148,11 @@ fun TransactionRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (tx.note.isNotBlank()) {
+            val contributorLabel = if (!isExpense && tx.contributor.isNotBlank()) "👤 ${tx.contributor}" else ""
+            val subtitle = listOf(tx.note, contributorLabel).filter { it.isNotBlank() }.joinToString(" • ")
+            if (subtitle.isNotBlank()) {
                 Text(
-                    text = tx.note,
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

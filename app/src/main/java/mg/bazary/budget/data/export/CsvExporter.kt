@@ -30,7 +30,7 @@ class CsvExporter(
 
         val builder = StringBuilder()
         builder.append('\uFEFF') // BOM pour Excel
-        builder.append("Date;Type;Montant;Devise;Catégorie;Note\n")
+        builder.append("Date;Type;Montant;Devise;Catégorie;Contributeur;Note\n")
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         for (tx in transactions) {
             val category = categories[tx.categoryId]?.name ?: "?"
@@ -43,6 +43,7 @@ class CsvExporter(
             builder.append(';').append(amountText)
             builder.append(';').append(currency.code)
             builder.append(';').append(category.replace(";", ","))
+            builder.append(';').append(tx.contributor.replace(";", ","))
             builder.append(';').append(note)
             builder.append('\n')
         }

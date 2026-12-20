@@ -25,6 +25,7 @@ data class TransactionProposal(
     val categoryName: String,
     val date: LocalDate,
     val note: String,
+    val contributor: String = "",
 )
 
 /**
@@ -94,6 +95,17 @@ class FinanceTools(
                     .put("share_percent", if (expenses == 0L) 0 else (catSum * 100 / expenses))
             }
             .sortedByDescending { it.optDouble("amount") }
+        val contributions = txs.filter { it.type == TxType.INCOME.name }
+            .groupBy { it.contributor.trim().ifEmpty { "Sans attribution" } }
+            .map { (contributor, list) ->
+                val sum = list.sumOf { it.amountMinor }
+                JSONObject()
+                    .put("contributor", contributor)
+                    .put("amount", toMainUnits(sum))
+                    .put("share_percent", if (incomes == 0L) 0 else (sum * 100 / incomes))
+                    .put("count", list.size)
+            }
+            .sortedByDescending { it.optDouble("amount") }
         return JSONObject()
             .put("period", period)
             .put("currency", currency.code)
@@ -103,6 +115,7 @@ class FinanceTools(
             .put("incomes", toMainUnits(incomes))
             .put("balance", toMainUnits(incomes - expenses))
             .put("expenses_by_category", JSONArray(byCategory))
+            .put("contributions_by_member", JSONArray(contributions))
     }
 
     private suspend fun breakdown(period: String): JSONObject {
@@ -158,6 +171,7 @@ class FinanceTools(
         val cats = categoryMap()
         val query = args.optString("query", "").trim().lowercase()
         val categoryQuery = args.optString("category", "").trim().lowercase()
+        val contributorQuery = args.optString("contributor", "").trim().lowercase()
         val limit = args.optInt("limit", 20).coerceIn(1, 50)
         val start = args.optString("from", "").takeIf { it.isNotBlank() }
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -176,6 +190,10 @@ class FinanceTools(
                 categoryQuery.isEmpty() ||
                     (cats[tx.categoryId]?.name?.lowercase()?.contains(categoryQuery) == true)
             }
+            .filter { tx ->
+                contributorQuery.isEmpty() ||
+                    tx.contributor.lowercase().contains(contributorQuery)
+            }
             .filter { tx -> start == null || tx.dateEpochDay >= start.toEpochDay() }
             .filter { tx -> end == null || tx.dateEpochDay <= end.toEpochDay() }
             .filter { tx -> minMinor == null || tx.amountMinor >= minMinor }
@@ -189,6 +207,7 @@ class FinanceTools(
                     .put("amount", toMainUnits(tx.amountMinor))
                     .put("category", cats[tx.categoryId]?.name ?: "Inconnue")
                     .put("note", tx.note)
+                    .put("contributor", tx.contributor)
             }
             .toList()
         return JSONObject()
@@ -279,6 +298,11 @@ class FinanceTools(
         val date = args.optString("date", "").takeIf { it.isNotBlank() }
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             ?: today
+        val contributor = if (type == TxType.INCOME) {
+            args.optString("contributor", "").trim()
+        } else {
+            ""
+        }
         val proposal = TransactionProposal(
             id = UUID.randomUUID().toString(),
             amountMinor = amountMinor,
@@ -287,6 +311,7 @@ class FinanceTools(
             categoryName = category.name,
             date = date,
             note = args.optString("note", "").trim(),
+            contributor = contributor,
         )
         proposals += proposal
         return JSONObject()
@@ -297,6 +322,7 @@ class FinanceTools(
             .put("type", proposal.type.name)
             .put("category", proposal.categoryName)
             .put("date", proposal.date.toString())
+            .put("contributor", proposal.contributor)
             .put("message", "Une carte de confirmation est affichée à l'utilisateur. Il doit valider avant l'enregistrement.")
     }
 
@@ -306,6 +332,7 @@ class FinanceTools(
             .put("amount", it.amountMinor)
             .put("category", it.categoryName)
             .put("date", it.date.toString())
+            .put("contributor", it.contributor)
     })
 }
 
@@ -334,7 +361,8 @@ fun financeToolDefinitions(): JSONArray {
         listOf(
             tool(
                 "get_financial_summary",
-                "Résumé financier (revenus, dépenses, solde) et répartition des dépenses par catégorie.",
+                "Résumé financier (revenus, dépenses, solde), répartition des dépenses par catégorie " +
+                    "et contributions aux revenus par membre du foyer.",
                 JSONObject().put("period", period),
                 JSONArray(listOf("period")),
             ),
@@ -360,6 +388,7 @@ fun financeToolDefinitions(): JSONArray {
                 JSONObject()
                     .put("query", JSONObject().put("type", "string").put("description", "Texte recherché dans les notes"))
                     .put("category", JSONObject().put("type", "string").put("description", "Nom de catégorie"))
+                    .put("contributor", JSONObject().put("type", "string").put("description", "Membre contributeur du revenu"))
                     .put("from", JSONObject().put("type", "string").put("description", "Date de début AAAA-MM-JJ"))
                     .put("to", JSONObject().put("type", "string").put("description", "Date de fin AAAA-MM-JJ"))
                     .put("min_amount", JSONObject().put("type", "number").put("description", "Montant minimum dans la devise du foyer"))
@@ -407,7 +436,12 @@ fun financeToolDefinitions(): JSONArray {
                     .put("type", JSONObject().put("type", "string").put("enum", JSONArray(listOf("expense", "income"))))
                     .put("category", JSONObject().put("type", "string").put("description", "Nom exact d'une catégorie"))
                     .put("date", JSONObject().put("type", "string").put("description", "Date AAAA-MM-JJ (vide = aujourd'hui)"))
-                    .put("note", JSONObject().put("type", "string").put("description", "Note courte")),
+                    .put("note", JSONObject().put("type", "string").put("description", "Note courte"))
+                    .put(
+                        "contributor",
+                        JSONObject().put("type", "string")
+                            .put("description", "Pour un revenu : membre du foyer qui a perçu ce revenu (facultatif)"),
+                    ),
                 JSONArray(listOf("amount", "type", "category")),
             ),
         ),

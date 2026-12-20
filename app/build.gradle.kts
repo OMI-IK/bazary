@@ -44,8 +44,8 @@ android {
         applicationId = "mg.bazary.budget"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 310
-        versionName = versionNameOverride ?: "0.3.10"
+        versionCode = versionCodeOverride ?: 311
+        versionName = versionNameOverride ?: "0.3.11"
 
         buildConfigField("String", "GROQ_API_KEY", "\"$groqApiKey\"")
 
@@ -95,6 +95,13 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric a besoin des ressources fusionnées (manifest, valeurs).
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -140,6 +147,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
@@ -154,4 +163,12 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+
+    // Tests JVM : Robolectric monte les écrans Compose sans appareil ni émulateur.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

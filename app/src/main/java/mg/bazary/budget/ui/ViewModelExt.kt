@@ -14,10 +14,12 @@ import mg.bazary.budget.BazaryApp
  */
 @Composable
 inline fun <reified T : ViewModel> bazaryViewModel(
+    key: String? = null,
     noinline create: (AppContainer) -> T,
 ): T {
     val container = (LocalContext.current.applicationContext as BazaryApp).container
     return viewModel(
+        key = key,
         factory = viewModelFactory {
             initializer { create(container) }
         },

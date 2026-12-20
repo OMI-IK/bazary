@@ -1,5 +1,6 @@
 package mg.bazary.budget.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -35,6 +36,8 @@ data class TransactionEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val recurringId: String? = null,
+    @ColumnInfo(defaultValue = "''")
+    val contributor: String = "",
 )
 
 @Entity(
@@ -58,6 +61,8 @@ data class RecurringEntity(
     val startEpochDay: Long,
     val lastGeneratedMonthKey: String? = null,
     val active: Boolean = true,
+    @ColumnInfo(defaultValue = "''")
+    val contributor: String = "",
 )
 
 /** Message échangé dans la discussion du foyer. */
@@ -91,6 +96,49 @@ data class MealPlanEntity(
     val slot: String,
     val title: String,
     val note: String = "",
+)
+
+/** Pièce jointe éphémère d'un message du chat (image ou fichier). */
+@Entity(
+    tableName = "chat_attachments",
+    indices = [Index("messageId"), Index("expiresAt")],
+)
+data class ChatAttachmentEntity(
+    @PrimaryKey val id: String,
+    val messageId: String,
+    val kind: String, // IMAGE ou FILE
+    val name: String,
+    val mime: String = "",
+    val sizeBytes: Long = 0L,
+    val localPath: String? = null,
+    val remoteUrl: String? = null,
+    val descriptionMarkdown: String = "",
+    val extractedText: String = "",
+    val createdAt: Long,
+    val expiresAt: Long,
+    val expired: Boolean = false,
+    val uploadedBy: String = "",
+)
+
+/** Souvenir durable de l'assistant : privé (par compte) ou partagé (foyer). */
+@Entity(
+    tableName = "memory_entries",
+    indices = [Index("scope"), Index("ownerUid"), Index("updatedAt")],
+)
+data class MemoryEntryEntity(
+    @PrimaryKey val id: String,
+    val scope: String = "PRIVEE", // PRIVEE ou PARTAGEE
+    val ownerUid: String = "",
+    val createdBy: String = "",
+    val updatedBy: String = "",
+    val category: String = "Autres",
+    val title: String,
+    val summary: String = "",
+    val detailsMarkdown: String = "",
+    val source: String = "manual",
+    val createdAt: Long,
+    val updatedAt: Long,
+    val pinned: Boolean = false,
 )
 
 /** Article de la liste des courses du foyer. */

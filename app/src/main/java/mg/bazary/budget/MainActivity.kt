@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,9 +54,23 @@ class MainActivity : ComponentActivity() {
                             BazaryRoot(
                                 openChatSignal = openChat,
                                 onOpenChatHandled = { openChat = false },
+                                onCheckUpdate = { updateRequest++ },
                             )
+                            mg.bazary.budget.ui.whatsnew.WhatsNewAutoPopup()
                         }
-                        UpdatePrompt(updateRequest = updateRequest)
+                        UpdatePrompt(
+                            updateRequest = updateRequest,
+                            forcePrompt = true,
+                            onResult = { latest ->
+                                if (latest == null && updateRequest > 0) {
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "Bazary ${BuildConfig.VERSION_NAME} est à jour.",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
+                        )
                     } else {
                         SplashVideo(onFinished = { splashDone = true })
                     }

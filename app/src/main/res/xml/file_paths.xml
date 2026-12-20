@@ -2,4 +2,7 @@
 <paths>
     <cache-path name="exports" path="exports/" />
     <cache-path name="updates" path="updates/" />
+    <files-path name="chat_attachments" path="chat_attachments/" />
+    <files-path name="assistant_attachments" path="assistant_attachments/" />
+    <cache-path name="attachments_pending" path="attachments_pending/" />
 </paths>

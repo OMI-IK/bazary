@@ -25,7 +25,10 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -45,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +79,8 @@ import mg.bazary.budget.data.prefs.AppSettings
 import mg.bazary.budget.ui.auth.GoogleSignInButton
 import mg.bazary.budget.ui.bazaryViewModel
 import mg.bazary.budget.ui.components.PageHeader
+import mg.bazary.budget.ui.whatsnew.WhatsNewDialog
+import mg.bazary.budget.ui.whatsnew.WhatsNewRepository
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -163,6 +169,29 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun saveVisionModel(model: String) {
+        viewModelScope.launch {
+            settingsRepository.setVisionModel(model.ifBlank { "qwen/qwen3.8-27b" })
+            _message.value = "Modèle vision enregistré."
+        }
+    }
+
+    fun setVoiceMode(mode: String) {
+        viewModelScope.launch { settingsRepository.setVoiceInputMode(mode) }
+    }
+
+    fun setLearnFromConversations(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setLearnFromConversations(enabled) }
+    }
+
+    fun setShareHouseholdInfo(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShareHouseholdInfo(enabled) }
+    }
+
+    fun setRememberPhotoInfo(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRememberPhotoInfo(enabled) }
+    }
+
     fun refreshRates() {
         viewModelScope.launch {
             val ok = container.exchangeRateService.refresh()
@@ -199,6 +228,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenMemory: () -> Unit = {},
+    onCheckUpdate: () -> Unit = {},
 ) {
     val viewModel = bazaryViewModel { SettingsViewModel(it) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -209,16 +240,21 @@ fun SettingsScreen(
     val authBusy by viewModel.authBusy.collectAsStateWithLifecycle()
     val authError by viewModel.authError.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var keyInput by remember { mutableStateOf("") }
     var modelInput by remember { mutableStateOf("") }
+    var visionInput by remember { mutableStateOf("") }
     var householdInput by remember { mutableStateOf("") }
     var initialized by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    val whatsNew = remember { WhatsNewRepository.load(context) }
 
     LaunchedEffect(settings) {
         if (!initialized) {
             keyInput = settings.groqApiKey
             modelInput = settings.groqModel
+            visionInput = settings.visionModel
             householdInput = settings.householdName
             initialized = true
         }
@@ -342,6 +378,48 @@ fun SettingsScreen(
                 Switch(checked = settings.webSearchEnabled, onCheckedChange = viewModel::setWebSearchEnabled)
             }
             Spacer(modifier = Modifier.height(12.dp))
+            Text("Dictée vocale", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Auto : reconnaissance vocale Android, avec Groq Whisper en repli si elle échoue ou n'est pas disponible. Tu peux aussi forcer Whisper.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "AUTO" to "Auto",
+                    "SYSTEM" to "Système",
+                    "WHISPER" to "Whisper",
+                ).forEach { (value, label) ->
+                    FilterChip(
+                        selected = settings.voiceInputMode == value,
+                        onClick = { viewModel.setVoiceMode(value) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            ToggleRow(
+                title = "Apprendre de mes conversations",
+                subtitle = "Résumé roulant et souvenirs durables extraits automatiquement (propres à mon compte).",
+                checked = settings.learnFromConversations,
+                onCheckedChange = viewModel::setLearnFromConversations,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ToggleRow(
+                title = "Partager les infos du foyer",
+                subtitle = "Les informations concernant la famille peuvent être rangées dans la mémoire partagée du foyer.",
+                checked = settings.shareHouseholdInfo,
+                onCheckedChange = viewModel::setShareHouseholdInfo,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ToggleRow(
+                title = "Retenir les infos importantes des photos",
+                subtitle = "Les images et documents analysés sont décrits en Markdown ; seules les infos utiles sont retenues.",
+                checked = settings.rememberPhotoInfo,
+                onCheckedChange = viewModel::setRememberPhotoInfo,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
             DisclosureRow(
                 title = "Configurer la clé de l'assistant",
                 subtitle = "Clé API Groq et modèle — discret, sur cet appareil",
@@ -373,11 +451,66 @@ fun SettingsScreen(
                     Button(onClick = { viewModel.saveGroqKey(keyInput) }) { Text("Enregistrer la clé") }
                     TextButton(onClick = { viewModel.saveGroqModel(modelInput) }) { Text("Enregistrer le modèle") }
                 }
+                OutlinedTextField(
+                    value = visionInput,
+                    onValueChange = { visionInput = it },
+                    label = { Text("Modèle vision (images et PDF scannés)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { viewModel.saveVisionModel(visionInput) }) { Text("Enregistrer le modèle vision") }
+                }
                 Text(
-                    "Modèle conseillé : openai/gpt-oss-120b (rapide et fiable avec les outils).",
+                    "Modèle conseillé : openai/gpt-oss-120b (texte et outils), qwen/qwen3.8-27b (vision, 3 images max).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        SettingsSection(title = "Mémoire & nouveautés") {
+            OutlinedCard(onClick = onOpenMemory, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Mémoire de l'assistant", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Privée par compte Google et partagée dans le foyer · export/import Markdown",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedCard(
+                onClick = { showWhatsNew = whatsNew != null },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = whatsNew != null,
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Nouveautés", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            whatsNew?.title ?: "Aucune nouveauté pour cette version",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                }
             }
         }
 
@@ -424,6 +557,38 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection(title = "Mise à jour") {
+            OutlinedCard(onClick = onCheckUpdate, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Vérifier les mises à jour", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Version installée ${BuildConfig.VERSION_NAME} · télécharger et installer",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "La vérification automatique tourne en arrière-plan toutes les 15 h ; " +
+                    "ce bouton vérifie immédiatement et propose l'installation.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         SettingsSection(title = "À propos") {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -457,6 +622,36 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(40.dp))
+    }
+
+    if (showWhatsNew && whatsNew != null) {
+        WhatsNewDialog(
+            content = whatsNew,
+            onDismiss = {
+                showWhatsNew = false
+                scope.launch { WhatsNewRepository.markSeen(context.applicationContext, whatsNew.version) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

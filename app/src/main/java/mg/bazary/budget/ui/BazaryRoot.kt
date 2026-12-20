@@ -40,6 +40,7 @@ import mg.bazary.budget.ui.budgets.BudgetsScreen
 import mg.bazary.budget.ui.foyer.FoyerScreen
 import mg.bazary.budget.ui.home.HomeScreen
 import mg.bazary.budget.ui.market.MarketScreen
+import mg.bazary.budget.ui.memory.MemoryScreen
 import mg.bazary.budget.ui.recurring.RecurringScreen
 import mg.bazary.budget.ui.reports.ReportsScreen
 import mg.bazary.budget.ui.settings.SettingsScreen
@@ -67,6 +68,7 @@ private val mainRoutes = tabs.map { it.route }.toSet()
 fun BazaryRoot(
     openChatSignal: Boolean = false,
     onOpenChatHandled: () -> Unit = {},
+    onCheckUpdate: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -132,13 +134,21 @@ fun BazaryRoot(
             }
             composable("reports") { ReportsScreen() }
             composable("foyer") {
-                FoyerScreen(onOpenSettings = { navController.navigate("settings") })
+                FoyerScreen(
+                    onOpenSettings = { navController.navigate("settings") },
+                    onOpenMemory = { navController.navigate("memory") },
+                )
             }
             composable("settings") {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenRecurring = { navController.navigate("recurring") },
+                    onOpenMemory = { navController.navigate("memory") },
+                    onCheckUpdate = onCheckUpdate,
                 )
+            }
+            composable("memory") {
+                MemoryScreen(onBack = { navController.popBackStack() })
             }
             composable("recurring") {
                 RecurringScreen(onBack = { navController.popBackStack() })

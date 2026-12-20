@@ -37,6 +37,25 @@ fun List<TransactionEntity>.expensesByCategory(
     }
     .sortedByDescending { it.totalMinor }
 
+data class ContributionAmount(
+    val contributor: String,
+    val totalMinor: Long,
+    val count: Int,
+)
+
+/** Revenus du mois regroupés par membre contributeur (les revenus non attribués sont inclus). */
+fun List<TransactionEntity>.incomeByContributor(): List<ContributionAmount> =
+    filter { it.type == TxType.INCOME.name }
+        .groupBy { it.contributor.trim().ifEmpty { "Sans attribution" } }
+        .map { (contributor, list) ->
+            ContributionAmount(
+                contributor = contributor,
+                totalMinor = list.sumOf { it.amountMinor },
+                count = list.size,
+            )
+        }
+        .sortedByDescending { it.totalMinor }
+
 data class BudgetProgress(
     val category: CategoryEntity,
     val limitMinor: Long,

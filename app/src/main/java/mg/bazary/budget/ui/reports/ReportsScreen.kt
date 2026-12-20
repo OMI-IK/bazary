@@ -50,6 +50,8 @@ import mg.bazary.budget.core.labelFr
 import mg.bazary.budget.core.startEpochDay
 import mg.bazary.budget.data.db.CategoryEntity
 import mg.bazary.budget.data.db.TxType
+import mg.bazary.budget.domain.ContributionAmount
+import mg.bazary.budget.domain.incomeByContributor
 import mg.bazary.budget.ui.bazaryViewModel
 import mg.bazary.budget.ui.components.EmptyHint
 import mg.bazary.budget.ui.components.MonthSelector
@@ -75,6 +77,7 @@ data class ReportsUiState(
     val incomesMinor: Long = 0,
     val slices: List<CategorySlice> = emptyList(),
     val trend: List<MonthBar> = emptyList(),
+    val contributions: List<ContributionAmount> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -126,6 +129,7 @@ class ReportsViewModel(container: AppContainer) : ViewModel() {
                     incomesMinor = incomes,
                     slices = slices,
                     trend = trend,
+                    contributions = monthTxs.incomeByContributor(),
                 )
             }
         }
@@ -173,6 +177,73 @@ fun ReportsScreen() {
                     content = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "Contributions aux revenus",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "Qui a apporté les revenus du foyer ce mois",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    if (state.contributions.isEmpty()) {
+                        EmptyHint("Aucun revenu enregistré ce mois.")
+                    } else {
+                        state.contributions.forEach { contribution ->
+                            val share = if (state.incomesMinor == 0L) 0f
+                            else contribution.totalMinor.toFloat() / state.incomesMinor.toFloat()
+                            Column(modifier = Modifier.padding(vertical = 5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = contribution.contributor,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = "${(share * 100).roundToInt()} %",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = formatMoney(contribution.totalMinor, state.currency),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.surface),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(share.coerceIn(0f, 1f))
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.primary),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         item {

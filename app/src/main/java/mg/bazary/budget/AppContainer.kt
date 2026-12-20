@@ -1,6 +1,7 @@
 package mg.bazary.budget
 
 import android.content.Context
+import mg.bazary.budget.data.attachments.AttachmentManager
 import mg.bazary.budget.data.auth.AuthRepository
 import mg.bazary.budget.data.db.BazaryDatabase
 import mg.bazary.budget.data.db.defaultCategories
@@ -12,8 +13,10 @@ import mg.bazary.budget.data.prefs.SettingsRepository
 import mg.bazary.budget.data.rates.ExchangeRateService
 import mg.bazary.budget.data.repo.BudgetRepository
 import mg.bazary.budget.data.repo.CategoryRepository
+import mg.bazary.budget.data.repo.ChatAttachmentRepository
 import mg.bazary.budget.data.repo.ChatRepository
 import mg.bazary.budget.data.repo.MarketRepository
+import mg.bazary.budget.data.repo.MemoryRepository
 import mg.bazary.budget.data.repo.RecurringRepository
 import mg.bazary.budget.data.repo.TransactionRepository
 import mg.bazary.budget.data.sync.SyncRepository
@@ -24,7 +27,7 @@ import mg.bazary.budget.data.sync.SyncRepository
  */
 class AppContainer(context: Context) {
 
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
     private val database = BazaryDatabase.create(appContext)
 
     val settingsRepository = SettingsRepository(appContext)
@@ -36,6 +39,15 @@ class AppContainer(context: Context) {
     val budgetRepository = BudgetRepository(database.budgetDao())
     val recurringRepository = RecurringRepository(database.recurringDao(), database.transactionDao())
     val chatRepository = ChatRepository(database.chatDao())
+    val chatAttachmentRepository = ChatAttachmentRepository(database.chatAttachmentDao())
+    val memoryRepository = MemoryRepository(database.memoryEntryDao())
+    val attachmentManager = AttachmentManager(
+        context = appContext,
+        chatAttachmentRepository = chatAttachmentRepository,
+        memoryRepository = memoryRepository,
+        assistantHistoryRepository = assistantHistoryRepository,
+        settingsRepository = settingsRepository,
+    )
     val marketRepository = MarketRepository(
         mealDao = database.mealPlanDao(),
         groceryDao = database.groceryDao(),

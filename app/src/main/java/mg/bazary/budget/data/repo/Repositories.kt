@@ -5,6 +5,8 @@ import mg.bazary.budget.data.db.BudgetDao
 import mg.bazary.budget.data.db.BudgetEntity
 import mg.bazary.budget.data.db.CategoryDao
 import mg.bazary.budget.data.db.CategoryEntity
+import mg.bazary.budget.data.db.ChatAttachmentDao
+import mg.bazary.budget.data.db.ChatAttachmentEntity
 import mg.bazary.budget.data.db.ChatDao
 import mg.bazary.budget.data.db.ChatMessageEntity
 import mg.bazary.budget.data.db.GroceryDao
@@ -65,6 +67,7 @@ class TransactionRepository(private val dao: TransactionDao) {
         note: String,
         date: LocalDate,
         recurringId: String? = null,
+        contributor: String = "",
     ): String {
         val now = System.currentTimeMillis()
         val finalId = id ?: UUID.randomUUID().toString()
@@ -80,6 +83,7 @@ class TransactionRepository(private val dao: TransactionDao) {
                 createdAt = createdAt,
                 updatedAt = now,
                 recurringId = recurringId,
+                contributor = contributor.trim(),
             ),
         )
         return finalId
@@ -127,6 +131,7 @@ class RecurringRepository(
         note: String,
         dayOfMonth: Int,
         startDate: LocalDate = LocalDate.now(),
+        contributor: String = "",
     ) {
         val existing = id?.let { current -> dao.getActive().firstOrNull { it.id == current } }
         dao.upsert(
@@ -140,6 +145,7 @@ class RecurringRepository(
                 startEpochDay = existing?.startEpochDay ?: startDate.toEpochDay(),
                 lastGeneratedMonthKey = existing?.lastGeneratedMonthKey,
                 active = true,
+                contributor = contributor.trim(),
             ),
         )
     }
@@ -172,11 +178,14 @@ class RecurringRepository(
                             amountMinor = rule.amountMinor,
                             type = rule.type,
                             categoryId = rule.categoryId,
-                            note = rule.note.ifBlank { "Dépense récurrente" },
+                            note = rule.note.ifBlank {
+                                if (rule.type == TxType.INCOME.name) "Revenu récurrent" else "Dépense récurrente"
+                            },
                             dateEpochDay = occurrence.toEpochDay(),
                             createdAt = System.currentTimeMillis(),
                             updatedAt = System.currentTimeMillis(),
                             recurringId = rule.id,
+                            contributor = rule.contributor,
                         ),
                     )
                 }
@@ -215,6 +224,21 @@ class ChatRepository(private val dao: ChatDao) {
     suspend fun delete(id: String) = dao.deleteById(id)
 
     suspend fun clear() = dao.clear()
+}
+
+class ChatAttachmentRepository(private val dao: ChatAttachmentDao) {
+    fun observeAll(): Flow<List<ChatAttachmentEntity>> = dao.observeAll()
+
+    suspend fun getAll(): List<ChatAttachmentEntity> = dao.getAll()
+
+    suspend fun getForMessage(messageId: String): List<ChatAttachmentEntity> =
+        dao.getForMessage(messageId)
+
+    suspend fun get(id: String): ChatAttachmentEntity? = dao.getById(id)
+
+    suspend fun upsert(attachment: ChatAttachmentEntity) = dao.upsert(attachment)
+
+    suspend fun delete(id: String) = dao.deleteById(id)
 }
 
 class MarketRepository(

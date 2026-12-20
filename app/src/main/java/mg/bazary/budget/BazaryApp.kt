@@ -5,13 +5,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import mg.bazary.budget.data.attachments.AttachmentCleanupWorker
 import mg.bazary.budget.data.rates.RatesRefreshWorker
 import mg.bazary.budget.data.update.UpdateCheckWorker
 import mg.bazary.budget.data.update.UpdateNotifier
 import mg.bazary.budget.notifications.ChatNotifier
 import mg.bazary.budget.notifications.ChatSyncWorker
 
-class BazaryApp : Application() {
+open class BazaryApp : Application() {
 
     lateinit var container: AppContainer
         private set
@@ -26,6 +27,8 @@ class BazaryApp : Application() {
         ChatSyncWorker.schedule(this)
         RatesRefreshWorker.schedule(this)
         UpdateCheckWorker.schedule(this)
+        AttachmentCleanupWorker.schedule(this)
+        appScope.launch { runCatching { container.attachmentManager.purgeExpired() } }
         if (container.authRepository.isSignedIn()) {
             container.syncRepository.start()
         }

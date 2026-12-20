@@ -29,9 +29,17 @@ import java.io.File
 /**
  * Boîte « Mise à jour disponible » : vérifie au lancement, télécharge l'APK
  * et ouvre l'installeur Android. Ne dépend ni du Play Store ni d'Obtainium.
+ *
+ * @param updateRequest incrémenté pour forcer une vérification (notification, Réglages).
+ * @param forcePrompt affiche la boîte même si cette version a déjà été proposée récemment.
+ * @param onResult reçoit la version trouvée, ou null si l'app est à jour / hors ligne.
  */
 @Composable
-fun UpdatePrompt(updateRequest: Int = 0) {
+fun UpdatePrompt(
+    updateRequest: Int = 0,
+    forcePrompt: Boolean = false,
+    onResult: ((UpdateInfo?) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val checker = remember { UpdateChecker(context) }
     val scope = rememberCoroutineScope()
@@ -43,10 +51,12 @@ fun UpdatePrompt(updateRequest: Int = 0) {
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(updateRequest) {
-        // updateRequest > 0 : on vient d'une notification, on force la vérification
-        // malgré la limite de 12 h.
-        val latest = checker.check(force = updateRequest > 0) ?: return@LaunchedEffect
-        if (checker.shouldPrompt(latest)) info = latest
+        // updateRequest > 0 : demande explicite (notification ou Réglages),
+        // on force la vérification malgré la limite de 12 h.
+        val latest = checker.check(force = updateRequest > 0)
+        onResult?.invoke(latest)
+        if (latest == null) return@LaunchedEffect
+        if (forcePrompt || checker.shouldPrompt(latest)) info = latest
     }
 
     val current = info ?: return

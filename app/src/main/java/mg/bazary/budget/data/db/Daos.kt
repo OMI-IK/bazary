@@ -144,6 +144,60 @@ interface MealPlanDao {
 }
 
 @Dao
+interface ChatAttachmentDao {
+    @Query("SELECT * FROM chat_attachments ORDER BY createdAt ASC")
+    fun observeAll(): Flow<List<ChatAttachmentEntity>>
+
+    @Query("SELECT * FROM chat_attachments ORDER BY createdAt ASC")
+    suspend fun getAll(): List<ChatAttachmentEntity>
+
+    @Query("SELECT * FROM chat_attachments WHERE messageId = :messageId ORDER BY createdAt ASC")
+    suspend fun getForMessage(messageId: String): List<ChatAttachmentEntity>
+
+    @Query("SELECT * FROM chat_attachments WHERE id = :id")
+    suspend fun getById(id: String): ChatAttachmentEntity?
+
+    @Upsert
+    suspend fun upsert(attachment: ChatAttachmentEntity)
+
+    @Query("DELETE FROM chat_attachments WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM chat_attachments")
+    suspend fun clear()
+}
+
+@Dao
+interface MemoryEntryDao {
+    @Query("SELECT * FROM memory_entries WHERE scope = 'PRIVEE' AND ownerUid = :ownerUid ORDER BY pinned DESC, updatedAt DESC")
+    fun observePrivate(ownerUid: String): Flow<List<MemoryEntryEntity>>
+
+    @Query("SELECT * FROM memory_entries WHERE scope = 'PARTAGEE' ORDER BY pinned DESC, updatedAt DESC")
+    fun observeShared(): Flow<List<MemoryEntryEntity>>
+
+    @Query("SELECT * FROM memory_entries WHERE scope = 'PRIVEE' AND ownerUid = :ownerUid ORDER BY pinned DESC, updatedAt DESC")
+    suspend fun getPrivate(ownerUid: String): List<MemoryEntryEntity>
+
+    @Query("SELECT * FROM memory_entries WHERE scope = 'PARTAGEE' ORDER BY pinned DESC, updatedAt DESC")
+    suspend fun getShared(): List<MemoryEntryEntity>
+
+    @Query("SELECT * FROM memory_entries ORDER BY updatedAt DESC")
+    suspend fun getAll(): List<MemoryEntryEntity>
+
+    @Query("SELECT * FROM memory_entries WHERE id = :id")
+    suspend fun getById(id: String): MemoryEntryEntity?
+
+    @Upsert
+    suspend fun upsert(entry: MemoryEntryEntity)
+
+    @Query("DELETE FROM memory_entries WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM memory_entries WHERE scope = 'PRIVEE' AND ownerUid = :ownerUid")
+    suspend fun clearPrivate(ownerUid: String)
+}
+
+@Dao
 interface GroceryDao {
     @Query("SELECT * FROM grocery_items ORDER BY sortOrder ASC, name ASC")
     fun observeAll(): Flow<List<GroceryItemEntity>>

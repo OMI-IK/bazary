@@ -23,6 +23,11 @@ data class AppSettings(
     val assistantEnabled: Boolean = true,
     val groqApiKey: String = BuildConfig.GROQ_API_KEY,
     val groqModel: String = "openai/gpt-oss-120b",
+    val visionModel: String = "qwen/qwen3.8-27b",
+    val voiceInputMode: String = "AUTO",
+    val learnFromConversations: Boolean = true,
+    val shareHouseholdInfo: Boolean = true,
+    val rememberPhotoInfo: Boolean = true,
     val members: List<String> = emptyList(),
     val myName: String = "",
     val chatSummary: String = "",
@@ -45,6 +50,11 @@ class SettingsRepository(private val context: Context) {
         val ASSISTANT = booleanPreferencesKey("assistant_enabled")
         val GROQ_KEY = stringPreferencesKey("groq_api_key")
         val GROQ_MODEL = stringPreferencesKey("groq_model")
+        val VISION_MODEL = stringPreferencesKey("vision_model")
+        val VOICE_MODE = stringPreferencesKey("voice_input_mode")
+        val LEARN_FROM_CONVERSATIONS = booleanPreferencesKey("learn_from_conversations")
+        val SHARE_HOUSEHOLD_INFO = booleanPreferencesKey("share_household_info")
+        val REMEMBER_PHOTO_INFO = booleanPreferencesKey("remember_photo_info")
         val MEMBERS = stringPreferencesKey("household_members")
         val MY_NAME = stringPreferencesKey("my_member_name")
         val CHAT_SUMMARY = stringPreferencesKey("chat_summary")
@@ -65,6 +75,11 @@ class SettingsRepository(private val context: Context) {
             assistantEnabled = prefs[Keys.ASSISTANT] ?: true,
             groqApiKey = prefs[Keys.GROQ_KEY] ?: BuildConfig.GROQ_API_KEY,
             groqModel = prefs[Keys.GROQ_MODEL] ?: "openai/gpt-oss-120b",
+            visionModel = prefs[Keys.VISION_MODEL] ?: "qwen/qwen3.8-27b",
+            voiceInputMode = prefs[Keys.VOICE_MODE] ?: "AUTO",
+            learnFromConversations = prefs[Keys.LEARN_FROM_CONVERSATIONS] ?: true,
+            shareHouseholdInfo = prefs[Keys.SHARE_HOUSEHOLD_INFO] ?: true,
+            rememberPhotoInfo = prefs[Keys.REMEMBER_PHOTO_INFO] ?: true,
             members = prefs[Keys.MEMBERS].orEmpty()
                 .split(MEMBER_SEPARATOR)
                 .map { it.trim() }
@@ -93,6 +108,21 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setGroqModel(model: String) =
         context.bazaryDataStore.edit { it[Keys.GROQ_MODEL] = model.trim() }
+
+    suspend fun setVisionModel(model: String) =
+        context.bazaryDataStore.edit { it[Keys.VISION_MODEL] = model.trim() }
+
+    suspend fun setVoiceInputMode(mode: String) =
+        context.bazaryDataStore.edit { it[Keys.VOICE_MODE] = mode }
+
+    suspend fun setLearnFromConversations(enabled: Boolean) =
+        context.bazaryDataStore.edit { it[Keys.LEARN_FROM_CONVERSATIONS] = enabled }
+
+    suspend fun setShareHouseholdInfo(enabled: Boolean) =
+        context.bazaryDataStore.edit { it[Keys.SHARE_HOUSEHOLD_INFO] = enabled }
+
+    suspend fun setRememberPhotoInfo(enabled: Boolean) =
+        context.bazaryDataStore.edit { it[Keys.REMEMBER_PHOTO_INFO] = enabled }
 
     suspend fun setMembers(names: List<String>) = context.bazaryDataStore.edit {
         it[Keys.MEMBERS] = names

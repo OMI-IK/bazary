@@ -67,6 +67,7 @@ data class RecurringUiState(
     val categories: Map<String, CategoryEntity> = emptyMap(),
     val allCategories: List<CategoryEntity> = emptyList(),
     val currency: CurrencyInfo = MGA,
+    val members: List<String> = emptyList(),
 )
 
 class RecurringViewModel(private val container: AppContainer) : ViewModel() {
@@ -81,10 +82,11 @@ class RecurringViewModel(private val container: AppContainer) : ViewModel() {
             categories = categories.associateBy { it.id },
             allCategories = categories,
             currency = settings.currency,
+            members = settings.members,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecurringUiState())
 
-    fun add(amountText: String, type: TxType, categoryId: String, day: Int, note: String) {
+    fun add(amountText: String, type: TxType, categoryId: String, day: Int, note: String, contributor: String = "") {
         val currency = state.value.currency
         val amount = parseMoneyToMinor(amountText, currency) ?: return
         if (amount <= 0) return
@@ -95,6 +97,7 @@ class RecurringViewModel(private val container: AppContainer) : ViewModel() {
                 categoryId = categoryId,
                 note = note,
                 dayOfMonth = day,
+                contributor = if (type == TxType.INCOME) contributor else "",
             )
             container.generateRecurring()
         }
@@ -158,6 +161,9 @@ fun RecurringScreen(onBack: () -> Unit) {
                             )
                             Text(
                                 text = (if (rule.note.isNotBlank()) rule.note + " • " else "") +
+                                    (if (rule.type == TxType.INCOME.name && rule.contributor.isNotBlank()) {
+                                        "👤 ${rule.contributor} • "
+                                    } else "") +
                                     "Le ${rule.dayOfMonth} de chaque mois",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -197,9 +203,10 @@ fun RecurringScreen(onBack: () -> Unit) {
         AddRecurringDialog(
             currency = state.currency,
             categories = state.allCategories,
+            members = state.members,
             onDismiss = { showDialog = false },
-            onConfirm = { amount, type, categoryId, day, note ->
-                viewModel.add(amount, type, categoryId, day, note)
+            onConfirm = { amount, type, categoryId, day, note, contributor ->
+                viewModel.add(amount, type, categoryId, day, note, contributor)
                 showDialog = false
             },
         )
@@ -211,11 +218,13 @@ fun RecurringScreen(onBack: () -> Unit) {
 private fun AddRecurringDialog(
     currency: CurrencyInfo,
     categories: List<CategoryEntity>,
+    members: List<String>,
     onDismiss: () -> Unit,
-    onConfirm: (String, TxType, String, Int, String) -> Unit,
+    onConfirm: (String, TxType, String, Int, String, String) -> Unit,
 ) {
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var contributor by remember { mutableStateOf("") }
     var dayText by remember { mutableStateOf("1") }
     var type by remember { mutableStateOf(TxType.EXPENSE) }
     val filtered = categories.filter { it.type == type.name }
@@ -245,6 +254,7 @@ private fun AddRecurringDialog(
                         onClick = {
                             type = TxType.INCOME
                             categoryId = categories.firstOrNull { it.type == type.name }?.id.orEmpty()
+                            if (contributor.isBlank() && members.size == 1) contributor = members.first()
                         },
                         label = { Text("Revenu") },
                     )
@@ -278,6 +288,34 @@ private fun AddRecurringDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (type == TxType.INCOME) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Contribution au foyer",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (members.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            members.forEach { member ->
+                                FilterChip(
+                                    selected = contributor.equals(member, ignoreCase = true),
+                                    onClick = {
+                                        contributor = if (contributor.equals(member, ignoreCase = true)) "" else member
+                                    },
+                                    label = { Text(member) },
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = contributor,
+                        onValueChange = { contributor = it },
+                        label = { Text("Membre contributeur (optionnel)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     "Catégorie",
@@ -305,7 +343,7 @@ private fun AddRecurringDialog(
                 if (amount.isBlank() || categoryId.isBlank() || day !in 1..28) {
                     error = "Vérifie le montant, la catégorie et le jour (1-28)."
                 } else {
-                    onConfirm(amount, type, categoryId, day, note)
+                    onConfirm(amount, type, categoryId, day, note, if (type == TxType.INCOME) contributor else "")
                 }
             }) { Text("Ajouter") }
         },
