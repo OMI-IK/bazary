@@ -221,6 +221,35 @@ C'est la voie la plus simple pour la famille, Obtainium devient facultatif :
    (Réglages → Applications → Bazary → Installer des applications inconnues) ;
 3. ensuite, un appui sur « Mettre à jour » à chaque nouvelle version.
 
+## Travailler sur deux postes (synchronisation et signature)
+
+GitHub (`OMI-IK/bazary`) est la **source de vérité unique** : on ne s'échange pas le dossier du projet par copie, clé USB ou OneDrive. Chaque poste garde son propre clone, dans un chemin **ASCII hors OneDrive** (l'AGP refuse les chemins avec des accents, et les caches Gradle ne doivent pas être synchronisés).
+
+Boucle quotidienne, sur chaque poste :
+
+```powershell
+git status --short --branch   # vérifier l'arbre de travail avant tout
+git pull --rebase             # avant de commencer, et avant de pousser
+# ... modifications, puis :
+git add -A
+git commit -m "..."
+git push
+```
+
+Sur l'autre poste, `git pull --rebase` avant de reprendre (sans modifications non commitées). Le `push`/`pull` ne transporte **que du code source** : il ne modifie jamais la signature des APK et ne casse donc pas les mises à jour.
+
+Fichiers locaux **non versionnés**, à copier une seule fois d'un poste à l'autre (coffre-fort ou Drive privé, jamais dans Git) :
+
+- `local.properties` (`sdk.dir=…` et `groq.api.key`, ou variable d'environnement `GROQ_API_KEY`) ;
+- `keystore.properties` + `bazary-release.jks` (clé release, voir section suivante) ;
+- `~/.android/debug.keystore` **si** tu veux tester une installation « par-dessus » avec un APK debug compilé localement.
+
+`app/google-services.json` est, lui, versionné dans ce dépôt : rien à recopier.
+
+**Attention à la signature des builds locaux :** `Bazary-debug.apk` est signé avec le `debug.keystore` du poste qui compile. Sur un poste neuf, Gradle génère une clé différente de celle utilisée par les versions installées : Android refusera d'installer cet APK local en mise à jour. Ce build sert uniquement à valider la compilation. Si `build-apk.bat` / `build-release.bat` sont lancés sur un poste sans Android Studio à `C:\Program Files\Android\Android Studio\jbr`, utiliser directement `gradlew.bat` avec `JAVA_HOME` configuré (ou adapter ces scripts pour utiliser `%JAVA_HOME%`).
+
+Pour publier une mise à jour, quel que soit le poste : incrémenter `versionCode`/`versionName` dans `app/build.gradle.kts`, pousser sur `main`, puis pousser **un seul** tag `vX.Y.Z` depuis **un seul** poste. GitHub Actions compile et signe l'APK avec les secrets du dépôt (`RELEASE_KEYSTORE_BASE64` etc.) : la signature reste identique sur tous les postes, et la mise à jour intégrée ou Obtainium fonctionne normalement.
+
 ## Clé de signature release
 
 Aujourd'hui l'APK est signée avec la clé **debug**. Elle suffit pour tester,
