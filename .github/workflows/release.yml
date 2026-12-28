@@ -51,13 +51,13 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: Configuration locale (SDK + clé Groq)
+      - name: Configuration locale (SDK + URL du proxy Groq)
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_PROXY_URL: ${{ vars.GROQ_PROXY_URL }}
         run: |
           {
             echo "sdk.dir=$ANDROID_HOME"
-            echo "groq.api.key=$GROQ_API_KEY"
+            if [ -n "$GROQ_PROXY_URL" ]; then echo "groq.proxy.url=$GROQ_PROXY_URL"; fi
           } > local.properties
 
       - name: Compiler l'APK release

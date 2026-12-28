@@ -177,7 +177,7 @@ class AssistantViewModel(
             messages = msgs,
             loading = isLoading,
             enabled = prefs.assistantEnabled,
-            hasApiKey = prefs.groqApiKey.isNotBlank(),
+            hasApiKey = prefs.hasGroqAccess,
             currency = prefs.currency,
             pendingAttachments = pendingState.first,
             attachError = pendingState.second,
@@ -223,11 +223,11 @@ class AssistantViewModel(
         val files = pending.value
         if ((trimmed.isEmpty() && files.isEmpty()) || loading.value) return
         val prefs = settings.value
-        if (prefs.groqApiKey.isBlank()) {
+        if (!prefs.hasGroqAccess) {
             updateMessages {
                 it + AssistantMessage(
                     fromUser = false,
-                    text = "Ajoute d'abord ta clé API Groq dans les réglages pour discuter avec l'assistant.",
+                    text = "Connecte-toi avec Google pour utiliser l'assistant, ou ajoute une clé Groq personnelle dans les réglages.",
                     isError = true,
                 )
             }
@@ -319,7 +319,7 @@ class AssistantViewModel(
                             }
                             return@map attachment
                         }
-                        if (prefs.groqApiKey.isBlank()) return@map attachment
+                        if (!prefs.hasGroqAccess) return@map attachment
                         val images = AttachmentStore.visionSources(
                             container.appContext,
                             file,
@@ -600,7 +600,7 @@ fun AssistantPane(
         if (!state.hasApiKey) {
             AssistantSetupCard(
                 title = "Connecte ton assistant",
-                message = "Bazary utilise ta clé API Groq. Colle-la dans les réglages : elle reste sur cet appareil.",
+                message = "Bazary utilise un service sécurisé connecté à ton compte Google. Connecte-toi pour activer l'assistant.",
                 actionLabel = "Ouvrir les réglages",
                 onAction = onOpenSettings,
             )

@@ -4,7 +4,8 @@ name: Build de test signé (sans release)
 # Produit un APK signé avec la même clé que les releases, uniquement en artefact
 # (aucune release GitHub, aucun tag) : testable sur un téléphone déjà installé
 # avec `adb install -r`, sans désinstallation ni perte de données.
-# Aucune clé Groq n'est embarquée dans cet APK de test.
+# Aucune clé Groq n'est embarquée dans cet APK : les appels passent par le proxy
+# configuré dans la variable de dépôt GROQ_PROXY_URL.
 on:
   workflow_dispatch:
     inputs:
@@ -54,8 +55,14 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: Configuration locale (SDK, sans clé Groq)
-        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Configuration locale (SDK + URL du proxy Groq)
+        env:
+          GROQ_PROXY_URL: ${{ vars.GROQ_PROXY_URL }}
+        run: |
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            if [ -n "$GROQ_PROXY_URL" ]; then echo "groq.proxy.url=$GROQ_PROXY_URL"; fi
+          } > local.properties
 
       - name: Tests unitaires et compilation signée
         run: |

@@ -222,7 +222,7 @@ class FoyerViewModel(private val container: AppContainer) : ViewModel() {
             pendingAttachments = pendingState.first,
             attachError = pendingState.second,
             voiceMode = settings.voiceInputMode,
-            hasApiKey = settings.groqApiKey.isNotBlank(),
+            hasApiKey = settings.hasGroqAccess,
             groqApiKey = settings.groqApiKey,
             mediaUsage = pendingState.third,
         )
@@ -241,7 +241,7 @@ class FoyerViewModel(private val container: AppContainer) : ViewModel() {
                     if (fresh >= AUTO_SUMMARY_THRESHOLD &&
                         !summarizing.value &&
                         settings.assistantEnabled &&
-                        settings.groqApiKey.isNotBlank()
+                        settings.hasGroqAccess
                     ) {
                         launchSummarize(settings, messages)
                     }

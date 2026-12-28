@@ -21,7 +21,7 @@ data class AppSettings(
     val currencyCode: String = "MGA",
     val householdName: String = "Ny tranoko",
     val assistantEnabled: Boolean = true,
-    val groqApiKey: String = BuildConfig.GROQ_API_KEY,
+    val groqApiKey: String = "",
     val groqModel: String = "openai/gpt-oss-120b",
     val visionModel: String = "qwen/qwen3.8-27b",
     val voiceInputMode: String = "AUTO",
@@ -40,6 +40,9 @@ data class AppSettings(
     val ratesUpdatedAt: Long = 0L,
 ) {
     val currency: CurrencyInfo get() = currencyFor(currencyCode)
+    /** Accès à l'IA : proxy signé (compte Google) ou clé personnelle saisie. */
+    val hasGroqAccess: Boolean
+        get() = groqApiKey.isNotBlank() || BuildConfig.GROQ_PROXY_URL.isNotBlank()
 }
 
 class SettingsRepository(private val context: Context) {
@@ -73,7 +76,7 @@ class SettingsRepository(private val context: Context) {
             currencyCode = prefs[Keys.CURRENCY] ?: "MGA",
             householdName = prefs[Keys.HOUSEHOLD] ?: "Ny tranoko",
             assistantEnabled = prefs[Keys.ASSISTANT] ?: true,
-            groqApiKey = prefs[Keys.GROQ_KEY] ?: BuildConfig.GROQ_API_KEY,
+            groqApiKey = prefs[Keys.GROQ_KEY].orEmpty(),
             groqModel = prefs[Keys.GROQ_MODEL] ?: "openai/gpt-oss-120b",
             visionModel = prefs[Keys.VISION_MODEL] ?: "qwen/qwen3.8-27b",
             voiceInputMode = prefs[Keys.VOICE_MODE] ?: "AUTO",

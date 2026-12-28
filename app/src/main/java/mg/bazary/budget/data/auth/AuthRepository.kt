@@ -70,6 +70,10 @@ class AuthRepository(private val context: Context) {
         _user.value = null
     }
 
+    /** Jeton Firebase ID frais, utilisé pour authentifier les appels au proxy Groq. */
+    suspend fun getIdToken(): String? =
+        FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+
     private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
         addOnCompleteListener { task ->
             if (task.isSuccessful) {

@@ -7,16 +7,19 @@ plugins {
     id("com.google.gms.google-services")
 }
 
-// La clé Groq est lue depuis local.properties (hors contrôle de version)
-// et embarquée dans l'APK via BuildConfig.
+// L'APK ne contient aucune clé Groq : les appels passent par un proxy Cloudflare
+// Worker dont l'URL est fournie au build (local.properties, -PgroqProxyUrl ou
+// variable d'environnement GROQ_PROXY_URL). La clé reste côté serveur.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
         file.inputStream().use { load(it) }
     }
 }
-val groqApiKey: String = localProperties.getProperty("groq.api.key")
-    ?: System.getenv("GROQ_API_KEY")
+val groqProxyUrl: String = (project.findProperty("groqProxyUrl") as String?)
+    ?.takeIf { it.isNotBlank() }
+    ?: localProperties.getProperty("groq.proxy.url")
+    ?: System.getenv("GROQ_PROXY_URL")
     ?: ""
 
 // Signature release : lue depuis keystore.properties (hors contrôle de version,
@@ -47,7 +50,7 @@ android {
         versionCode = versionCodeOverride ?: 311
         versionName = versionNameOverride ?: "0.3.11"
 
-        buildConfigField("String", "GROQ_API_KEY", "\"$groqApiKey\"")
+        buildConfigField("String", "GROQ_PROXY_URL", "\"$groqProxyUrl\"")
 
         vectorDrawables {
             useSupportLibrary = true

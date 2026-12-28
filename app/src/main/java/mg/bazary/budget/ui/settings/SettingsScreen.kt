@@ -421,11 +421,12 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
             DisclosureRow(
-                title = "Configurer la clé de l'assistant",
-                subtitle = "Clé API Groq et modèle — discret, sur cet appareil",
+                title = "Configurer l'assistant",
+                subtitle = "Modèle et clé personnelle facultative",
             ) {
                 Text(
-                    "Une clé Groq est déjà intégrée à l'application. Tu peux la remplacer ici ; elle reste sur cet appareil.",
+                    "L'assistant passe par un service sécurisé relié à ton compte Google : aucune clé n'est incluse dans l'APK. " +
+                        "Tu peux aussi saisir ta propre clé Groq ici ; elle reste sur cet appareil.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -433,7 +434,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = keyInput,
                     onValueChange = { keyInput = it },
-                    label = { Text("Clé API Groq") },
+                    label = { Text("Clé Groq personnelle (facultatif)") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),

@@ -134,9 +134,9 @@ fun VoiceInputButton(
 
     fun beginWhisper() {
         val key = currentApiKey.trim()
-        if (key.isBlank()) {
+        if (key.isBlank() && mg.bazary.budget.BuildConfig.GROQ_PROXY_URL.isBlank()) {
             state = VoiceState.IDLE
-            showError("Ajoute une clé Groq pour la dictée Whisper.")
+            showError("Connecte-toi avec Google pour la dictée Whisper.")
             return
         }
         try {

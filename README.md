@@ -676,21 +676,24 @@ app/src/main/java/mg/bazary/budget/
   4. ou ajouter un journal de crash dans l'app (Réglages → Diagnostic, bouton
      « Copier ») pour envoyer la trace sans câble.
   Une fois la cause trouvée, ajouter un test Robolectric de non-régression.
-- [ ] **Sécurité — clé Groq exposée** : `GROQ_API_KEY` est compilée dans
-  `BuildConfig` et se retrouve donc dans l'APK publié sur GitHub (vérifié dans
-  `Bazary-0.3.10.apk` : `gsk_…` présent dans les `.dex`). Le dépôt et les
-  releases étant publics, la clé est extractible par n'importe qui — d'autant
-  que la 0.3.9 et les versions antérieures ont déjà été diffusées.
-  À faire, par ordre de robustesse :
-  1. régénérer la clé sur <https://console.groq.com> et n'utiliser l'ancienne
-     que pour les tests locaux ;
-  2. à terme, déplacer l'appel Groq derrière un petit proxy (Cloudflare Worker
-     ou équivalent) qui garde la clé côté serveur : l'APK ne contient plus
-     qu'une URL ;
-  3. en attendant, surveiller la consommation du compte Groq.
-  Rappel : la clé vient de `local.properties` (non versionné) ; ne jamais
-  l'écrire dans un fichier suivi, ni publier un APK « démo » sans l'avoir
-  vidée.
+- [ ] **Sécurité — clé Groq exposée (proxy implémenté, rotation en cours)** :
+  `GROQ_API_KEY` était compilée dans `BuildConfig` jusqu'à la 0.3.11 et se
+  retrouvait dans l'APK public (`Bazary-0.3.10.apk` : `gsk_…` dans les `.dex`).
+  Le code ne l'embarque plus : `worker/groq-proxy.js` (Cloudflare Worker, offre
+  gratuite) garde la clé côté serveur, vérifie le jeton Firebase du compte
+  Google connecté, limite à 60 requêtes/minute par compte et peut exiger un
+  `versionCode` minimal. L'APK reçoit seulement `BuildConfig.GROQ_PROXY_URL`
+  (variable de dépôt `GROQ_PROXY_URL`), et une clé personnelle reste facultative
+  dans les Réglages. Voir `worker/README.md`.
+  Reste à faire (2026-12-28) :
+  1. créer la **nouvelle clé** sur <https://console.groq.com> et déployer le
+     Worker avec `GROQ_API_KEY` en secret Cloudflare ;
+  2. déclarer la variable de dépôt `GROQ_PROXY_URL`, publier la **0.3.12** et
+     faire mettre à jour les 5 téléphones de la famille ;
+  3. passer `MIN_CLIENT_VERSION=312` puis **révoquer l'ancienne clé** au plus
+     tard après 7 jours (ou immédiatement en cas d'abus). Les versions
+     obsolètes perdront seulement l'IA, jamais les données ni le budget.
+  Ne jamais écrire de clé dans un fichier versionné ni dans un APK distribué.
 - [x] Restreindre les règles Firestore aux comptes Google de la famille (dont
   `users/{uid}/**` réservé au propriétaire et `households/main/**` au foyer)
 - [ ] Optionnel (nécessite Blaze + carte bancaire) : activer Firebase Storage

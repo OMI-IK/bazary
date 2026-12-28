@@ -58,7 +58,7 @@ class AttachmentManager(
                 extracted,
             )
             var handledByVision = false
-            if (visionImages.isNotEmpty() && settings.groqApiKey.isNotBlank()) {
+            if (visionImages.isNotEmpty() && settings.hasGroqAccess) {
                 val insight = runCatching {
                     mediaDescriber.describe(
                         apiKey = settings.groqApiKey,
