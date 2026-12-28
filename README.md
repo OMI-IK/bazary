@@ -687,11 +687,24 @@ app/src/main/java/mg/bazary/budget/
   (variable de dépôt `GROQ_PROXY_URL`), et une clé personnelle reste facultative
   dans les Réglages. Voir `worker/README.md`.
   Reste à faire (2026-12-28) :
-  1. créer la **nouvelle clé** sur <https://console.groq.com> et déployer le
-     Worker avec `GROQ_API_KEY` en secret Cloudflare ;
-  2. déclarer la variable de dépôt `GROQ_PROXY_URL`, publier la **0.3.12** et
+  1. ~~créer la **nouvelle clé** sur <https://console.groq.com> et déployer le
+     Worker avec `GROQ_API_KEY` en secret Cloudflare~~ (fait : Worker déployé sur
+     `https://bazary-groq.bazary-groq-mg.workers.dev`, `observability.logs.enabled`
+     ajouté dans `wrangler.jsonc`) ;
+  2. ~~**corriger le secret `GROQ_API_KEY` du proxy `bazary-groq`**~~ (**résolu et
+     vérifié le 2026-12-28**) :
+     - cause trouvée grâce au diagnostic temporaire :
+       `groq-key len=1 prefix=\u0016` (`Ctrl+V` / ASCII 22 enregistré par le
+       prompt masqué PowerShell au lieu de la clé), ce qui provoquait un `400`
+       vide (`connection=close`) sur `GET /models` et `POST /chat/completions` ;
+     - code de diagnostic retiré de `worker/groq-proxy.js`, Worker propre
+       redéployé (`a5b4bb73-c236-446c-8631-c6760a0d58ad`), vraie clé
+       réenregistrée et **réponse de l'Assistant vérifiée de bout en bout sur le
+       téléphone** (« Bonjour ! Comment puis-je vous aider aujourd’hui avec votre
+       suivi de budget ? »).
+  3. déclarer la variable de dépôt `GROQ_PROXY_URL`, publier la **0.3.12** et
      faire mettre à jour les 5 téléphones de la famille ;
-  3. passer `MIN_CLIENT_VERSION=312` puis **révoquer l'ancienne clé** au plus
+  4. passer `MIN_CLIENT_VERSION=312` puis **révoquer l'ancienne clé** au plus
      tard après 7 jours (ou immédiatement en cas d'abus). Les versions
      obsolètes perdront seulement l'IA, jamais les données ni le budget.
   Ne jamais écrire de clé dans un fichier versionné ni dans un APK distribué.
