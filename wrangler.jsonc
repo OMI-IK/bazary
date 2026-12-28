@@ -1,0 +1,7 @@
+{
+  "name": "bazary-groq",
+  "compatibility_date": "2026-12-17",
+  "main": "worker/groq-proxy.js",
+  "workers_dev": true,
+  "preview_urls": false
+}
