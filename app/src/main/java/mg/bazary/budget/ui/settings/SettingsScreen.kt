@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import mg.bazary.budget.AppContainer
 import mg.bazary.budget.BuildConfig
+import mg.bazary.budget.core.CrashLog
 import mg.bazary.budget.core.currencyFor
 import mg.bazary.budget.data.auth.GoogleSignInDiagnostics
 import mg.bazary.budget.data.prefs.AppSettings
@@ -699,6 +700,7 @@ private fun GoogleAccountCard(
     onSignOut: () -> Unit,
 ) {
     val context = LocalContext.current
+    val crashReport = remember(context) { CrashLog.read(context) }
     val displayName = user?.displayName
     val email = user?.email
     val account = listOfNotNull(displayName, email).distinct().joinToString(" • ")
@@ -762,6 +764,25 @@ private fun GoogleAccountCard(
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                 )
+                if (crashReport != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Dernier crash enregistré",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = crashReport.take(600),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(onClick = {
+                        CrashLog.clear(context)
+                        copied = false
+                    }) { Text("Effacer le rapport de crash") }
+                }
                 TextButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -770,7 +791,11 @@ private fun GoogleAccountCard(
                             appendLine("Compte Google : $account")
                             appendLine("Google Play Services : ${playServicesLabel(playServices)} (code $playServices)")
                             appendLine("Empreinte SHA-1 : ${fingerprint ?: "indisponible"}")
-                            append("Projet Firebase bazary-mg • app mg.bazary.budget")
+                            appendLine("Projet Firebase bazary-mg • app mg.bazary.budget")
+                            if (crashReport != null) {
+                                appendLine("--- Dernier crash ---")
+                                append(crashReport)
+                            }
                         }
                         clipboard.setPrimaryClip(ClipData.newPlainText("Bazary — diagnostic Google", report))
                         copied = true

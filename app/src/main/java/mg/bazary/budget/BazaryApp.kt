@@ -10,6 +10,7 @@ import mg.bazary.budget.data.rates.RatesRefreshWorker
 import mg.bazary.budget.data.update.UpdateCheckWorker
 import mg.bazary.budget.data.update.UpdateNotifier
 import mg.bazary.budget.ai.GroqAuthBridge
+import mg.bazary.budget.core.CrashLog
 import mg.bazary.budget.notifications.ChatNotifier
 import mg.bazary.budget.notifications.ChatSyncWorker
 
@@ -22,6 +23,7 @@ open class BazaryApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         container = AppContainer(this)
         GroqAuthBridge.idTokenProvider = container.authRepository::getIdToken
         ChatNotifier.createChannel(this)

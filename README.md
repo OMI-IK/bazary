@@ -673,8 +673,9 @@ app/src/main/java/mg/bazary/budget/
   1. vérifier d'abord la version installée sur le téléphone (0.3.5 ? 0.3.10 ?) ;
   2. téléphone en USB avec débogage USB → `adb logcat` ;
   3. ou débogage sans fil (adresse IP:port + code d'association) ;
-  4. ou ajouter un journal de crash dans l'app (Réglages → Diagnostic, bouton
-     « Copier ») pour envoyer la trace sans câble.
+  4. **journal intégré depuis le 2026-12-28** (`core/CrashLog.kt`) : la dernière
+      stack trace est enregistrée dans les fichiers privés et reprise dans
+      Réglages → Diagnostic via « Copier le diagnostic » (sans câble USB).
   Une fois la cause trouvée, ajouter un test Robolectric de non-régression.
 - [ ] **Sécurité — clé Groq exposée (proxy implémenté, rotation en cours)** :
   `GROQ_API_KEY` était compilée dans `BuildConfig` jusqu'à la 0.3.11 et se
