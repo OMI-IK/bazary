@@ -702,7 +702,8 @@ app/src/main/java/mg/bazary/budget/
        réenregistrée et **réponse de l'Assistant vérifiée de bout en bout sur le
        téléphone** (« Bonjour ! Comment puis-je vous aider aujourd’hui avec votre
        suivi de budget ? »).
-  3. déclarer la variable de dépôt `GROQ_PROXY_URL`, publier la **0.3.12** et
+  3. ~~déclarer la variable de dépôt `GROQ_PROXY_URL`~~ (fait :
+     `https://bazary-groq.bazary-groq-mg.workers.dev`), publier la **0.3.12** et
      faire mettre à jour les 5 téléphones de la famille ;
   4. passer `MIN_CLIENT_VERSION=312` puis **révoquer l'ancienne clé** au plus
      tard après 7 jours (ou immédiatement en cas d'abus). Les versions

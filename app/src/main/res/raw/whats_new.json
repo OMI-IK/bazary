@@ -1,27 +1,22 @@
 {
-  "version": "0.3.11",
-  "title": "Nouveautés Bazary 0.3.11",
-  "subtitle": "Contribution au foyer, pièces jointes éphémères et mémoire de l'assistant.",
+  "version": "0.3.12",
+  "title": "Nouveautés Bazary 0.3.12",
+  "subtitle": "Assistant sécurisé par proxy, diagnostic intégré et mention du créateur.",
   "items": [
     {
-      "emoji": "👥",
-      "title": "Contribution au foyer",
-      "text": "Attribue chaque revenu à un membre du foyer. Le récapitulatif par membre apparaît dans les rapports, l'export CSV et l'assistant IA."
+      "emoji": "🔒",
+      "title": "Assistant sécurisé",
+      "text": "L'APK ne contient plus de clé API : toutes les requêtes de l'assistant passent désormais par le proxy sécurisé Bazary, authentifié par ton compte Google."
     },
     {
-      "emoji": "🎙️",
-      "title": "Dictée vocale",
-      "text": "Dicte tes messages dans le chat et tes questions à l'assistant. La dictée Android est utilisée par défaut, avec Groq Whisper en repli."
+      "emoji": "🛠️",
+      "title": "Diagnostic intégré",
+      "text": "Un journal local enregistre la dernière erreur inattendue. Il est copiable depuis Réglages → Connexion Google → Diagnostic pour faciliter le dépannage sans câble USB."
     },
     {
-      "emoji": "📎",
-      "title": "Pièces jointes éphémères",
-      "text": "Envoie photos, PDF et fichiers texte dans le chat du foyer ou à l'assistant. Le fichier du chat reste sur le téléphone qui l'a envoyé ; à l'échéance de 7 jours, les copies partagées expirent mais la description Markdown reste pour le foyer. Le menu de la discussion permet de nettoyer les médias anciens. L'assistant garde ses pièces jointes 24 h."
-    },
-    {
-      "emoji": "🧠",
-      "title": "Mémoire de l'assistant",
-      "text": "L'assistant retient les informations utiles : mémoire personnelle privée par compte Google et mémoire partagée du foyer. Export et import en Markdown."
+      "emoji": "ℹ️",
+      "title": "À propos",
+      "text": "La carte À propos des Réglages mentionne désormais le créateur des applications Bazary et KINTANA."
     }
   ]
 }
