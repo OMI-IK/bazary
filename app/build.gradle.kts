@@ -47,8 +47,8 @@ android {
         applicationId = "mg.bazary.budget"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: 312
-        versionName = versionNameOverride ?: "0.3.12"
+        versionCode = versionCodeOverride ?: 313
+        versionName = versionNameOverride ?: "0.3.13"
 
         buildConfigField("String", "GROQ_PROXY_URL", "\"$groqProxyUrl\"")
 

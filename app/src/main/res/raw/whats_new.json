@@ -1,22 +1,32 @@
 {
-  "version": "0.3.12",
-  "title": "Nouveautés Bazary 0.3.12",
-  "subtitle": "Assistant sécurisé par proxy, diagnostic intégré et mention du créateur.",
+  "version": "0.3.13",
+  "title": "Nouveautés Bazary 0.3.13",
+  "subtitle": "Scan de reçus OCR, import bancaire/SMS, verrouillage biométrique, malgache et synchro du foyer.",
   "items": [
     {
-      "emoji": "🔒",
-      "title": "Assistant sécurisé",
-      "text": "L'APK ne contient plus de clé API : toutes les requêtes de l'assistant passent désormais par le proxy sécurisé Bazary, authentifié par ton compte Google."
+      "emoji": "📸",
+      "title": "Scan de reçus (OCR)",
+      "text": "Prends ou choisis la photo d'un ticket lors de l'ajout d'une transaction pour pré-remplir automatiquement le montant, le marchand et la date."
     },
     {
-      "emoji": "🛠️",
-      "title": "Diagnostic intégré",
-      "text": "Un journal local enregistre la dernière erreur inattendue. Il est copiable depuis Réglages → Connexion Google → Diagnostic pour faciliter le dépannage sans câble USB."
+      "emoji": "📩",
+      "title": "Import bancaire & SMS",
+      "text": "Détecte MVola, Orange Money, Airtel Money, BNI, BOA, SG et BMOI par collage manuel ou écoute optionnelle des notifications dans les Réglages."
     },
     {
-      "emoji": "ℹ️",
-      "title": "À propos",
-      "text": "La carte À propos des Réglages mentionne désormais le créateur des applications Bazary et KINTANA."
+      "emoji": "🔐",
+      "title": "Verrouillage biométrique",
+      "text": "Protège l'ouverture de Bazary avec ton empreinte, ton visage ou le code du téléphone depuis Réglages → Sécurité."
+    },
+    {
+      "emoji": "🇲🇬",
+      "title": "Français & Malagasy",
+      "text": "Bascule la langue de l'interface en direct depuis Réglages → Langue."
+    },
+    {
+      "emoji": "🔄",
+      "title": "Synchro du foyer & résumé IA",
+      "text": "Le nom du foyer, la devise, les membres et le résumé IA du chat sont désormais synchronisés entre les téléphones."
     }
   ]
 }
