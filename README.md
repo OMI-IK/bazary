@@ -3,7 +3,7 @@
 Application Android de suivi du budget familial, pensée pour Madagascar.
 Montants en **ariary (Ar)**, interface en français.
 
-## Fonctionnalités (v0.3.11)
+## Fonctionnalités (v0.3.13)
 
 - Splash vidéo au démarrage, avec son (tap pour passer) ; splash de Noël affiché du 1er décembre au 6 janvier
 - Icône et thème reprenant l'identité du splash : or, vert, crème
@@ -80,7 +80,7 @@ Lien stable pour la famille (toujours la dernière version) :
 https://github.com/OMI-IK/bazary/releases/latest/download/Bazary-latest.apk
 ```
 
-Chaque release contient l'APK versionnée (`Bazary-0.3.11.apk`) et une copie
+Chaque release contient l'APK versionnée (`Bazary-0.3.13.apk`) et une copie
 `Bazary-latest.apk`, donc ce lien ne change jamais. QR code à scanner :
 `docs/qr-bazary-latest.png` (carte imprimable : `docs/Installer-Bazary-QR.pdf`).
 
@@ -663,6 +663,21 @@ app/src/main/java/mg/bazary/budget/
   manuel `.github/workflows/build-test-signe.yml` pour des APK de test signés par
   la clé CI sans publication de release. `:app:compileDebugKotlin` et
   `:app:testDebugUnitTest` verts depuis une copie à chemin ASCII.
+- [x] **Bazary 0.3.12** (`v0.3.12`, `57cbdba`) :
+  - assistant sécurisé par proxy Cloudflare Worker `bazary-groq` (plus aucune
+    clé API Groq dans l'APK, secret vérifié de bout en bout sur le téléphone) ;
+  - journal de crash local (`core/CrashLog.kt`) copiable depuis Réglages →
+    Diagnostic ;
+  - mention du créateur dans « À propos ».
+- [x] **Bazary 0.3.13** (`v0.3.13`, `e0c3d99`) :
+  - synchronisation des réglages du foyer et du résumé IA (`households/main/meta/settings`) ;
+  - verrouillage biométrique natif (`BiometricLockGate`, sans `androidx.fragment`) ;
+  - import des notifications bancaires & SMS (`BankMessageParser`,
+    `BankNotificationListenerService` opt-in, collage manuel dans Réglages) ;
+  - scan de reçus OCR hors ligne via ML Kit (`ReceiptParser`, `ReceiptScanner`) ;
+  - bascule **Français / Malagasy** en direct (`core/AppStrings.kt`,
+    `res/values-mg/strings.xml`) ;
+  - tests unitaires `ParsersTest` et `WhatsNewTest` mis à jour et verts.
 
 ## Prochaines étapes
 
