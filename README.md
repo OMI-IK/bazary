@@ -655,6 +655,14 @@ app/src/main/java/mg/bazary/budget/
     installer une nouvelle version (la vérification de fond reste toutes les 15 h) ;
   - migration Room 3 → 4 explicite (`chat_attachments`, `memory_entries`), tests
     Robolectric préservés et version 0.3.11 (311).
+- [x] **Mention du créateur et outillage Git (2026-12-28)** : la carte « À propos »
+  des Réglages indique « Créé par LAHINIRIKO Odilon Michel — créateur des
+  applications Bazary et KINTANA. ». Git for Windows 2.56.1 installé et configuré
+  globalement (`Odilon Michel Lahiniriko <258292906+OMI-IK@users.noreply.github.com>`,
+  `init.defaultBranch=main`, `pull.rebase=true`), GitHub CLI installé, workflow
+  manuel `.github/workflows/build-test-signe.yml` pour des APK de test signés par
+  la clé CI sans publication de release. `:app:compileDebugKotlin` et
+  `:app:testDebugUnitTest` verts depuis une copie à chemin ASCII.
 
 ## Prochaines étapes
 

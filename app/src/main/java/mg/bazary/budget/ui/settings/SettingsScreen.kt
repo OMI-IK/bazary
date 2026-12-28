@@ -600,6 +600,12 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
+                        "Créé par LAHINIRIKO Odilon Michel — créateur des applications Bazary et KINTANA.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
                         "Données stockées localement (Room/SQLite). Avec un compte Google, le foyer est synchronisé entre les téléphones via Firestore.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
