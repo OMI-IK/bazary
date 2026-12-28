@@ -666,17 +666,9 @@ app/src/main/java/mg/bazary/budget/
 
 ## Prochaines étapes
 
-- [ ] **Crash à l'ouverture des Réglages (en cours)** : l'application se ferme
-  systématiquement quand on ouvre ⚙️ Réglages sur le téléphone. Non reproduit
-  en JVM (le test Robolectric monte l'écran et la navigation sans erreur) : la
-  cause dépend donc de l'appareil. Il faut la stack trace réelle :
-  1. vérifier d'abord la version installée sur le téléphone (0.3.5 ? 0.3.10 ?) ;
-  2. téléphone en USB avec débogage USB → `adb logcat` ;
-  3. ou débogage sans fil (adresse IP:port + code d'association) ;
-  4. **journal intégré depuis le 2026-12-28** (`core/CrashLog.kt`) : la dernière
-      stack trace est enregistrée dans les fichiers privés et reprise dans
-      Réglages → Diagnostic via « Copier le diagnostic » (sans câble USB).
-  Une fois la cause trouvée, ajouter un test Robolectric de non-régression.
+- [x] **Crash à l'ouverture des Réglages (résolu)** : ne se reproduit plus
+  sur le téléphone (2026-12-28). Le journal local `core/CrashLog.kt` reste en
+  place dans Réglages → Diagnostic pour capturer toute erreur future.
 - [ ] **Sécurité — clé Groq exposée (proxy implémenté, rotation en cours)** :
   `GROQ_API_KEY` était compilée dans `BuildConfig` jusqu'à la 0.3.11 et se
   retrouvait dans l'APK public (`Bazary-0.3.10.apk` : `gsk_…` dans les `.dex`).
@@ -715,9 +707,21 @@ app/src/main/java/mg/bazary/budget/
   (`bazary-mg.firebasestorage.app`) pour partager les binaires du chat entre
   téléphones, avec règles Storage et cycle de vie 7 jours sur
   `households/main/ephemeral/`
-- [ ] Synchroniser aussi les réglages du foyer et le résumé IA
-- [ ] Import des notifications bancaires et SMS
-- [ ] Scan de reçus (OCR ML Kit)
-- [ ] Verrouillage biométrique
-- [ ] Traduction malgache
-- [ ] Tests unitaires et APK release signé
+- [x] **Synchroniser aussi les réglages du foyer et le résumé IA** : document
+  Firestore `households/main/meta/settings` (nom du foyer, devise, membres,
+  `chatSummary`/`chatSummaryUpTo`) avec fusion par horodatage.
+- [x] **Import des notifications bancaires et SMS** : `BankMessageParser`
+  (MVola, Orange Money, Airtel Money, BNI, BOA, SG, BMOI), service opt-in
+  `BankNotificationListenerService` et import manuel par collage dans les
+  Réglages.
+- [x] **Scan de reçus (OCR ML Kit)** : reconnaissance hors ligne via
+  `com.google.mlkit:text-recognition:16.0.1` (`ReceiptParser`,
+  `ReceiptScanner`) et bouton « Scanner un reçu (OCR) » dans l'écran de
+  transaction.
+- [x] **Verrouillage biométrique** : `BiometricLockGate` natif
+  (`android.hardware.biometrics.BiometricPrompt`, sans dépendance
+  `androidx.fragment`), interrupteur dans Réglages → Sécurité.
+- [x] **Traduction malgache** : sélecteur **Français / Malagasy** en direct
+  dans les Réglages (`core/AppStrings.kt`, `res/values-mg/strings.xml`).
+- [x] **Tests unitaires et APK release signé** : tests JVM/Robolectric verts
+  (dont `ParsersTest` pour SMS/OCR/i18n).

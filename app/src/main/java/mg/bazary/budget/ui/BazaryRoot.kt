@@ -178,8 +178,17 @@ private fun BazaryBottomBar(
     unreadChat: Int,
     onSelect: (String) -> Unit,
 ) {
+    val strings = mg.bazary.budget.core.LocalAppStrings.current
     NavigationBar {
         tabs.forEach { tab ->
+            val label = when (tab.route) {
+                "home" -> strings.tabHome
+                "budgets" -> strings.tabBudgets
+                "transactions" -> strings.tabJournal
+                "reports" -> strings.tabReports
+                "foyer" -> strings.tabChat
+                else -> tab.label
+            }
             NavigationBarItem(
                 selected = currentRoute == tab.route,
                 onClick = { onSelect(tab.route) },
@@ -192,15 +201,15 @@ private fun BazaryBottomBar(
                                 }
                             },
                         ) {
-                            Icon(tab.icon, contentDescription = tab.label)
+                            Icon(tab.icon, contentDescription = label)
                         }
                     } else {
-                        Icon(tab.icon, contentDescription = tab.label)
+                        Icon(tab.icon, contentDescription = label)
                     }
                 },
                 label = {
                     Text(
-                        text = tab.label,
+                        text = label,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,

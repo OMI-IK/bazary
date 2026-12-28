@@ -15,10 +15,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import mg.bazary.budget.core.LocalAppStrings
+import mg.bazary.budget.core.currencyFor
+import mg.bazary.budget.data.ingest.ReceiptScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -189,8 +198,47 @@ fun TransactionEditScreen(
 ) {
     val viewModel = bazaryViewModel { TransactionEditViewModel(it, txId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val strings = LocalAppStrings.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var scanningReceipt by remember { mutableStateOf(false) }
+    var scanMessage by remember { mutableStateOf<String?>(null) }
+
+    val receiptPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scanningReceipt = true
+        scanMessage = null
+        scope.launch {
+            try {
+                val parsed = ReceiptScanner.scanUri(
+                    context = context,
+                    uri = uri,
+                    defaultCurrencyCode = state.currency.code,
+                )
+                val targetCurrency = currencyFor(parsed.currencyCode)
+                parsed.totalMinor?.let { total ->
+                    viewModel.setAmount(editableAmount(total, targetCurrency))
+                }
+                parsed.merchant?.takeIf { it.isNotBlank() }?.let { merchant ->
+                    if (state.note.isBlank()) viewModel.setNote(merchant)
+                }
+                parsed.date?.let { viewModel.setDate(it) }
+                scanMessage = if (parsed.totalMinor != null || !parsed.merchant.isNullOrBlank()) {
+                    strings.scanReceiptSuccess
+                } else {
+                    strings.scanReceiptError
+                }
+            } catch (e: Exception) {
+                scanMessage = "${strings.scanReceiptError} (${e.message ?: "OCR"})"
+            } finally {
+                scanningReceipt = false
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -205,10 +253,10 @@ fun TransactionEditScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Retour")
+                Icon(Icons.Filled.ArrowBack, contentDescription = strings.back)
             }
             Text(
-                text = if (state.isEditing) "Modifier la transaction" else "Nouvelle transaction",
+                text = if (state.isEditing) strings.editTransaction else strings.newTransaction,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -216,7 +264,7 @@ fun TransactionEditScreen(
                 IconButton(onClick = { showDeleteDialog = true }) {
                     Icon(
                         Icons.Filled.Delete,
-                        contentDescription = "Supprimer",
+                        contentDescription = strings.delete,
                         tint = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -226,7 +274,7 @@ fun TransactionEditScreen(
         if (state.loading) {
             Spacer(modifier = Modifier.height(48.dp))
             Text(
-                text = "Chargement…",
+                text = strings.loading,
                 modifier = Modifier.padding(horizontal = 24.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -242,12 +290,32 @@ fun TransactionEditScreen(
             FilterChip(
                 selected = state.type == TxType.EXPENSE,
                 onClick = { viewModel.setType(TxType.EXPENSE) },
-                label = { Text("Dépense") },
+                label = { Text(strings.expense) },
             )
             FilterChip(
                 selected = state.type == TxType.INCOME,
                 onClick = { viewModel.setType(TxType.INCOME) },
-                label = { Text("Revenu") },
+                label = { Text(strings.income) },
+            )
+        }
+
+        OutlinedButton(
+            onClick = { receiptPicker.launch("image/*") },
+            enabled = !scanningReceipt,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            Icon(Icons.Filled.DocumentScanner, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(if (scanningReceipt) strings.scanningReceipt else strings.scanReceipt)
+        }
+        if (scanMessage != null) {
+            Text(
+                text = scanMessage.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
 

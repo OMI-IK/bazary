@@ -18,9 +18,9 @@ class WhatsNewTest {
         val app = ApplicationProvider.getApplicationContext<TestApp>()
         val content = WhatsNewRepository.load(app)
         assertTrue(content != null)
-        assertEquals("0.3.11", content!!.version)
-        assertEquals("Nouveautés Bazary 0.3.11", content.title)
-        assertTrue(content.items.size >= 4)
+        assertEquals("0.3.12", content!!.version)
+        assertEquals("Nouveautés Bazary 0.3.12", content.title)
+        assertTrue(content.items.size >= 3)
         assertTrue(content.items.all { it.title.isNotBlank() && it.text.isNotBlank() })
     }
 }

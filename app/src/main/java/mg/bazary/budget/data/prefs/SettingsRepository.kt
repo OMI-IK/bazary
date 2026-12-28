@@ -38,6 +38,10 @@ data class AppSettings(
     val rateEurMga: Double = 0.0,
     val rateUsdMga: Double = 0.0,
     val ratesUpdatedAt: Long = 0L,
+    val language: String = "fr",
+    val biometricLockEnabled: Boolean = false,
+    val bankNotifImportEnabled: Boolean = false,
+    val householdSettingsUpdatedAt: Long = 0L,
 ) {
     val currency: CurrencyInfo get() = currencyFor(currencyCode)
     /** Accès à l'IA : proxy signé (compte Google) ou clé personnelle saisie. */
@@ -69,6 +73,10 @@ class SettingsRepository(private val context: Context) {
         val RATE_EUR_MGA = stringPreferencesKey("rate_eur_mga")
         val RATE_USD_MGA = stringPreferencesKey("rate_usd_mga")
         val RATES_UPDATED_AT = longPreferencesKey("rates_updated_at")
+        val LANGUAGE = stringPreferencesKey("app_language")
+        val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
+        val BANK_NOTIF_IMPORT = booleanPreferencesKey("bank_notif_import_enabled")
+        val HOUSEHOLD_UPDATED_AT = longPreferencesKey("household_settings_updated_at")
     }
 
     val settings: Flow<AppSettings> = context.bazaryDataStore.data.map { prefs ->
@@ -96,12 +104,22 @@ class SettingsRepository(private val context: Context) {
             rateEurMga = prefs[Keys.RATE_EUR_MGA]?.toDoubleOrNull() ?: 0.0,
             rateUsdMga = prefs[Keys.RATE_USD_MGA]?.toDoubleOrNull() ?: 0.0,
             ratesUpdatedAt = prefs[Keys.RATES_UPDATED_AT] ?: 0L,
+            language = prefs[Keys.LANGUAGE] ?: "fr",
+            biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: false,
+            bankNotifImportEnabled = prefs[Keys.BANK_NOTIF_IMPORT] ?: false,
+            householdSettingsUpdatedAt = prefs[Keys.HOUSEHOLD_UPDATED_AT] ?: 0L,
         )
     }
 
-    suspend fun setCurrency(code: String) = context.bazaryDataStore.edit { it[Keys.CURRENCY] = code }
+    suspend fun setCurrency(code: String) = context.bazaryDataStore.edit {
+        it[Keys.CURRENCY] = code
+        it[Keys.HOUSEHOLD_UPDATED_AT] = System.currentTimeMillis()
+    }
 
-    suspend fun setHouseholdName(name: String) = context.bazaryDataStore.edit { it[Keys.HOUSEHOLD] = name }
+    suspend fun setHouseholdName(name: String) = context.bazaryDataStore.edit {
+        it[Keys.HOUSEHOLD] = name
+        it[Keys.HOUSEHOLD_UPDATED_AT] = System.currentTimeMillis()
+    }
 
     suspend fun setAssistantEnabled(enabled: Boolean) =
         context.bazaryDataStore.edit { it[Keys.ASSISTANT] = enabled }
@@ -133,6 +151,7 @@ class SettingsRepository(private val context: Context) {
             .filter { name -> name.isNotEmpty() }
             .distinct()
             .joinToString(MEMBER_SEPARATOR)
+        it[Keys.HOUSEHOLD_UPDATED_AT] = System.currentTimeMillis()
     }
 
     suspend fun setMyName(name: String) = context.bazaryDataStore.edit {
@@ -183,6 +202,50 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.RATE_EUR_MGA] = eurMga.toString()
             prefs[Keys.RATE_USD_MGA] = usdMga.toString()
             prefs[Keys.RATES_UPDATED_AT] = at
+        }
+
+    suspend fun setLanguage(language: String) = context.bazaryDataStore.edit {
+        it[Keys.LANGUAGE] = if (language == "mg") "mg" else "fr"
+    }
+
+    suspend fun setBiometricLockEnabled(enabled: Boolean) = context.bazaryDataStore.edit {
+        it[Keys.BIOMETRIC_LOCK] = enabled
+    }
+
+    suspend fun setBankNotifImportEnabled(enabled: Boolean) = context.bazaryDataStore.edit {
+        it[Keys.BANK_NOTIF_IMPORT] = enabled
+    }
+
+    /** Applique les réglages du foyer synchronisés depuis Firestore si plus récents. */
+    suspend fun applySyncedHouseholdSettings(
+        householdName: String?,
+        currencyCode: String?,
+        members: List<String>?,
+        updatedAt: Long,
+    ) = context.bazaryDataStore.edit { prefs ->
+        val localUpdated = prefs[Keys.HOUSEHOLD_UPDATED_AT] ?: 0L
+        if (updatedAt > localUpdated) {
+            householdName?.takeIf { it.isNotBlank() }?.let { prefs[Keys.HOUSEHOLD] = it }
+            currencyCode?.takeIf { it in setOf("MGA", "EUR", "USD") }?.let { prefs[Keys.CURRENCY] = it }
+            if (members != null) {
+                prefs[Keys.MEMBERS] = members
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .joinToString(MEMBER_SEPARATOR)
+            }
+            prefs[Keys.HOUSEHOLD_UPDATED_AT] = updatedAt
+        }
+    }
+
+    /** Applique le résumé IA partagé depuis Firestore s'il est plus récent. */
+    suspend fun applySyncedChatSummary(summary: String, upTo: Long) =
+        context.bazaryDataStore.edit { prefs ->
+            val localUpTo = prefs[Keys.CHAT_SUMMARY_UPTO] ?: 0L
+            if (upTo > localUpTo && summary.isNotBlank()) {
+                prefs[Keys.CHAT_SUMMARY] = summary
+                prefs[Keys.CHAT_SUMMARY_UPTO] = upTo
+            }
         }
 
     suspend fun current(): AppSettings = settings.first()

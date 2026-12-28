@@ -54,7 +54,7 @@ class AppContainer(context: Context) {
         transactionDao = database.transactionDao(),
         categoryDao = database.categoryDao(),
     )
-    val syncRepository = SyncRepository(database)
+    val syncRepository = SyncRepository(database, settingsRepository)
     val csvExporter = CsvExporter(
         context = appContext,
         transactionRepository = transactionRepository,

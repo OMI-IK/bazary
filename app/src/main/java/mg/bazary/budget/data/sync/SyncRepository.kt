@@ -27,6 +27,7 @@ import mg.bazary.budget.data.db.MemoryEntryEntity
 import mg.bazary.budget.data.db.RecurringEntity
 import mg.bazary.budget.data.db.TransactionEntity
 import mg.bazary.budget.data.db.TxType
+import mg.bazary.budget.data.prefs.SettingsRepository
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -38,7 +39,10 @@ import kotlin.coroutines.resumeWithException
  * - Les modifications distantes sont recopiées dans Room en temps réel.
  * - Les modifications locales sont envoyées périodiquement (diff local/distant).
  */
-class SyncRepository(private val db: BazaryDatabase) {
+class SyncRepository(
+    private val db: BazaryDatabase,
+    private val settingsRepository: SettingsRepository? = null,
+) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -63,6 +67,7 @@ class SyncRepository(private val db: BazaryDatabase) {
         started = true
         registerMirrors()
         mirrors.forEach { it.listen() }
+        listenHouseholdMeta()
         pushJob = scope.launch {
             delay(PUSH_START_DELAY_MS)
             while (isActive && isSignedIn()) {
@@ -74,8 +79,85 @@ class SyncRepository(private val db: BazaryDatabase) {
                         Log.w(TAG, "Échec push ${mirror.name} : ${e.message}")
                     }
                 }
+                if (isActive && isSignedIn()) {
+                    try {
+                        pushHouseholdMeta()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Échec push meta/settings : ${e.message}")
+                    }
+                }
                 delay(PUSH_INTERVAL_MS)
             }
+        }
+    }
+
+    private var remoteMeta: Map<String, Any?>? = null
+    private var metaReady = false
+
+    private fun householdMetaDoc() =
+        firestore.collection("households").document(household).collection("meta").document("settings")
+
+    private fun listenHouseholdMeta() {
+        val repo = settingsRepository ?: return
+        listeners += householdMetaDoc().addSnapshotListener { snapshot, error ->
+            if (error != null || snapshot == null) return@addSnapshotListener
+            scope.launch {
+                val data = snapshot.data
+                mutex.withLock {
+                    remoteMeta = data ?: emptyMap()
+                    metaReady = true
+                }
+                if (data != null) {
+                    val members = (data["members"] as? List<*>)?.mapNotNull { it as? String }
+                    val updatedAt = data.number("householdSettingsUpdatedAt") ?: 0L
+                    repo.applySyncedHouseholdSettings(
+                        householdName = data.string("householdName"),
+                        currencyCode = data.string("currencyCode"),
+                        members = members,
+                        updatedAt = updatedAt,
+                    )
+                    val summary = data.string("chatSummary").orEmpty()
+                    val summaryUpTo = data.number("chatSummaryUpTo") ?: 0L
+                    if (summary.isNotBlank() && summaryUpTo > 0L) {
+                        repo.applySyncedChatSummary(summary, summaryUpTo)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun pushHouseholdMeta() {
+        val repo = settingsRepository ?: return
+        val current = repo.current()
+        val (shouldPush, payload) = mutex.withLock {
+            if (!metaReady) return@withLock false to emptyMap<String, Any?>()
+            val remote = remoteMeta ?: emptyMap()
+            val remoteUpdated = remote.number("householdSettingsUpdatedAt") ?: 0L
+            val remoteSummaryUpTo = remote.number("chatSummaryUpTo") ?: 0L
+
+            val nextSettingsNewer = current.householdSettingsUpdatedAt > remoteUpdated
+            val nextSummaryNewer = current.chatSummaryUpTo > remoteSummaryUpTo && current.chatSummary.isNotBlank()
+            if (!nextSettingsNewer && !nextSummaryNewer) {
+                return@withLock false to emptyMap<String, Any?>()
+            }
+
+            val merged: MutableMap<String, Any?> = remote.toMutableMap()
+            if (nextSettingsNewer) {
+                merged["householdName"] = current.householdName
+                merged["currencyCode"] = current.currencyCode
+                merged["members"] = current.members
+                merged["householdSettingsUpdatedAt"] = current.householdSettingsUpdatedAt
+            }
+            if (nextSummaryNewer) {
+                merged["chatSummary"] = current.chatSummary
+                merged["chatSummaryUpTo"] = current.chatSummaryUpTo
+            }
+            true to merged.toMap()
+        }
+        if (!shouldPush || !started || !isSignedIn()) return
+        householdMetaDoc().set(payload).await()
+        mutex.withLock {
+            if (started) remoteMeta = payload
         }
     }
 
@@ -92,6 +174,8 @@ class SyncRepository(private val db: BazaryDatabase) {
         remoteState.clear()
         firstSnapshotDone.clear()
         ready.clear()
+        remoteMeta = null
+        metaReady = false
         started = false
     }
 

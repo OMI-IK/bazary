@@ -74,9 +74,15 @@ import kotlinx.coroutines.launch
 import mg.bazary.budget.AppContainer
 import mg.bazary.budget.BuildConfig
 import mg.bazary.budget.core.CrashLog
+import mg.bazary.budget.core.LocalAppStrings
 import mg.bazary.budget.core.currencyFor
+import mg.bazary.budget.core.stringsFor
 import mg.bazary.budget.data.auth.GoogleSignInDiagnostics
+import mg.bazary.budget.data.ingest.BankMessageParser
 import mg.bazary.budget.data.prefs.AppSettings
+import mg.bazary.budget.notifications.BankNotificationListenerService
+import android.provider.Settings as AndroidSettings
+import java.time.LocalDate
 import mg.bazary.budget.ui.auth.GoogleSignInButton
 import mg.bazary.budget.ui.bazaryViewModel
 import mg.bazary.budget.ui.components.PageHeader
@@ -193,6 +199,44 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { settingsRepository.setRememberPhotoInfo(enabled) }
     }
 
+    fun setLanguage(language: String) {
+        viewModelScope.launch { settingsRepository.setLanguage(language) }
+    }
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBiometricLockEnabled(enabled) }
+    }
+
+    fun setBankNotifImportEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBankNotifImportEnabled(enabled) }
+    }
+
+    fun importBankMessage(rawText: String) {
+        viewModelScope.launch {
+            val strings = stringsFor(settingsRepository.current().language)
+            val parsed = BankMessageParser.parse(body = rawText)
+            if (parsed == null) {
+                _message.value = strings.bankImportNoMatch
+                return@launch
+            }
+            val category = container.categoryRepository.getAll()
+                .firstOrNull { it.type == parsed.type.name }
+            if (category == null) {
+                _message.value = strings.bankImportNoMatch
+                return@launch
+            }
+            container.transactionRepository.save(
+                id = null,
+                amountMinor = parsed.amountMinor,
+                type = parsed.type,
+                categoryId = category.id,
+                note = "[SMS] ${parsed.note}",
+                date = LocalDate.now(),
+            )
+            _message.value = "${strings.bankImportSuccess} (${parsed.note})"
+        }
+    }
+
     fun refreshRates() {
         viewModelScope.launch {
             val ok = container.exchangeRateService.refresh()
@@ -242,11 +286,13 @@ fun SettingsScreen(
     val authError by viewModel.authError.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val strings = LocalAppStrings.current
 
     var keyInput by remember { mutableStateOf("") }
     var modelInput by remember { mutableStateOf("") }
     var visionInput by remember { mutableStateOf("") }
     var householdInput by remember { mutableStateOf("") }
+    var bankTextInput by remember { mutableStateOf("") }
     var initialized by remember { mutableStateOf(false) }
     var showWhatsNew by remember { mutableStateOf(false) }
     val whatsNew = remember { WhatsNewRepository.load(context) }
@@ -284,26 +330,90 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Retour")
+                Icon(Icons.Filled.ArrowBack, contentDescription = strings.back)
             }
-            Text("Réglages", style = MaterialTheme.typography.titleLarge)
+            Text(strings.settingsTitle, style = MaterialTheme.typography.titleLarge)
         }
 
-        SettingsSection(title = "Foyer") {
+        SettingsSection(title = strings.sectionHousehold) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = householdInput,
                     onValueChange = { householdInput = it },
-                    label = { Text("Nom du foyer") },
+                    label = { Text(strings.householdNameLabel) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                TextButton(onClick = { viewModel.setHousehold(householdInput) }) { Text("OK") }
+                TextButton(onClick = { viewModel.setHousehold(householdInput) }) { Text(strings.ok) }
             }
         }
 
-        SettingsSection(title = "Connexion Google") {
+        SettingsSection(title = strings.sectionLanguage) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = settings.language != "mg",
+                    onClick = { viewModel.setLanguage("fr") },
+                    label = { Text(strings.languageFr) },
+                )
+                FilterChip(
+                    selected = settings.language == "mg",
+                    onClick = { viewModel.setLanguage("mg") },
+                    label = { Text(strings.languageMg) },
+                )
+            }
+        }
+
+        SettingsSection(title = strings.sectionSecurity) {
+            ToggleRow(
+                title = strings.biometricSettingTitle,
+                subtitle = strings.biometricSettingSubtitle,
+                checked = settings.biometricLockEnabled,
+                onCheckedChange = viewModel::setBiometricLockEnabled,
+            )
+        }
+
+        SettingsSection(title = strings.sectionBankImport) {
+            ToggleRow(
+                title = strings.bankNotifTitle,
+                subtitle = strings.bankNotifSubtitle,
+                checked = settings.bankNotifImportEnabled,
+                onCheckedChange = viewModel::setBankNotifImportEnabled,
+            )
+            if (settings.bankNotifImportEnabled && !BankNotificationListenerService.isEnabled(context)) {
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        }
+                    },
+                ) {
+                    Text(strings.bankNotifOpenAccess)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = bankTextInput,
+                onValueChange = { bankTextInput = it },
+                label = { Text(strings.bankPasteLabel) },
+                placeholder = { Text(strings.bankPasteHint) },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 4,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(
+                onClick = {
+                    viewModel.importBankMessage(bankTextInput)
+                    bankTextInput = ""
+                },
+                enabled = bankTextInput.isNotBlank(),
+            ) {
+                Text(strings.bankImportButton)
+            }
+        }
+
+        SettingsSection(title = strings.sectionGoogle) {
             GoogleAccountCard(
                 user = authUser,
                 busy = authBusy,
